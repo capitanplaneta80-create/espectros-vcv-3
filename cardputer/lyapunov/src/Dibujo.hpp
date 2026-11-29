@@ -1,4 +1,5 @@
 // Dibujo.hpp — LYAPUNOV para Cardputer · las dos pantallas
+// Las vistas van sin inline: GCC 8.4 de Xtensa falla ("insn does not satisfy its constraints") al juntarlas en una sola función.
 // Ph.D. Mauricio Vásquez Arias · Profesor titular – Investigador asociado
 // Escuela de Artes y Humanidades, Universidad EAFIT
 //
@@ -61,7 +62,7 @@ static inline void prepararPaleta(Lienzo& g) {
 static inline bool separados(const lyap::Nucleo& n) { return n.tauSplit > 0.f; }
 
 // ============================================================================ pantalla nativa: control
-static inline void dibujarControl(Lienzo& g, const Estado& e) {
+__attribute__((noinline)) static void dibujarControl(Lienzo& g, const Estado& e) {
   const Ajustes& a = *e.a; const lyap::Nucleo& n = *e.n;
   const uint32_t fondo = g.color888(0x0F, 0x0B, 0x0A);
   auto C = [&](uint32_t hex) { return g.color888((hex >> 16) & 255, (hex >> 8) & 255, hex & 255); };
@@ -175,7 +176,7 @@ static inline void medidor(Lienzo& g, int x, int y, int w, const char* nombre, f
   g.fillRect(x, y + 9, (int)(w * v + 0.5f), 4, color);
 }
 
-static inline void columnaDerecha(Lienzo& g, const Estado& e) {
+__attribute__((noinline)) static void columnaDerecha(Lienzo& g, const Estado& e) {
   const lyap::Nucleo& n = *e.n; const Ajustes& a = *e.a;
   const int x0 = XCOL;
   g.fillRect(x0, Y0, VX - x0, VY - Y0, I_FONDO);
@@ -213,7 +214,7 @@ static inline void columnaDerecha(Lienzo& g, const Estado& e) {
 }
 
 // ---------------------------------------------------------------------------- PÉNDULOS
-static inline void vistaPendulos(Lienzo& g, const Estado& e) {
+__attribute__((noinline)) static void vistaPendulos(Lienzo& g, const Estado& e) {
   const lyap::Nucleo& n = *e.n;
   const int cx = 116, cy = 136, L = 47;
   // estelas: la segunda masa de cada gemelo, la más vieja más tenue
@@ -251,7 +252,7 @@ static inline void vistaPendulos(Lienzo& g, const Estado& e) {
 
 // ---------------------------------------------------------------------------- DIVERGENCIA
 // log δ desde que se soltó: la recta inicial tiene pendiente λ; el horizonte es cuando δ pasa de 0,5
-static inline void vistaDivergencia(Lienzo& g, const Estado& e) {
+__attribute__((noinline)) static void vistaDivergencia(Lienzo& g, const Estado& e) {
   const lyap::Nucleo& n = *e.n;
   const int x0 = 34, x1 = 222, y0 = Y0 + 14, y1 = 206;
   const float lo = -6.f, hi = 0.8f;
@@ -296,7 +297,7 @@ static inline void vistaDivergencia(Lienzo& g, const Estado& e) {
 }
 
 // ---------------------------------------------------------------------------- CANTO
-static inline void vistaCanto(Lienzo& g, const Estado& e) {
+__attribute__((noinline)) static void vistaCanto(Lienzo& g, const Estado& e) {
   const lyap::Nucleo& n = *e.n;
   const int x0 = 34, x1 = 226, y0 = Y0 + 6, y1 = 224;
   const uint32_t ventana = 12000;
@@ -324,7 +325,7 @@ static inline void vistaCanto(Lienzo& g, const Estado& e) {
   for (int k = 1; k <= N_NOTAS_VIS && k <= (int)e.nNotas; ++k) {
     const NotaVis& v = e.notas[(e.nNotas - k) % N_NOTAS_VIS];
     if (e.ahora - v.t0 > ventana) continue;
-    const int xa = x1 - (int)((x1 - x0) * (float)(e.ahora - v.t0) / ventana);
+    const int xa = x1 - (int)((x1 - x0) * (float)(int32_t)(e.ahora - v.t0) / (float)(int32_t)ventana);
     const int largo = (int)((x1 - x0) * dur * 1000.f / ventana);
     const int y = yDe(v.hz);
     if (y < y0 - 2 || y > y1 + 2) continue;
