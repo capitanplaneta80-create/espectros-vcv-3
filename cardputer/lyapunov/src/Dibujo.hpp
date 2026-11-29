@@ -297,10 +297,10 @@ __attribute__((noinline)) static void vistaDivergencia(Lienzo& g, const Estado& 
 }
 
 // ---------------------------------------------------------------------------- CANTO
-__attribute__((noinline)) static void vistaCanto(Lienzo& g, const Estado& e) {
+__attribute__((noinline, optimize("O1"))) static void vistaCanto(Lienzo& g, const Estado& e) {
   const lyap::Nucleo& n = *e.n;
   const int x0 = 34, x1 = 226, y0 = Y0 + 6, y1 = 224;
-  const uint32_t ventana = 12000;
+  const int ventana = 12000; const float ventanaF = 12000.f;
   const float fmin = n.baseHz * 0.5f, fmax = n.baseHz * 8.f;
   const float lo = 12.f * log2f(fmin / 440.f) + 69.f, hi = 12.f * log2f(fmax / 440.f) + 69.f;
   auto yDe = [&](float hz) { const float m = 12.f * log2f(hz / 440.f) + 69.f; return y1 - (int)((y1 - y0) * (m - lo) / (hi - lo)); };
@@ -324,9 +324,10 @@ __attribute__((noinline)) static void vistaCanto(Lienzo& g, const Estado& e) {
   const float dur = e.a->v[P_MDUR];
   for (int k = 1; k <= N_NOTAS_VIS && k <= (int)e.nNotas; ++k) {
     const NotaVis& v = e.notas[(e.nNotas - k) % N_NOTAS_VIS];
-    if (e.ahora - v.t0 > ventana) continue;
-    const int xa = x1 - (int)((x1 - x0) * (float)(int32_t)(e.ahora - v.t0) / (float)(int32_t)ventana);
-    const int largo = (int)((x1 - x0) * dur * 1000.f / ventana);
+    const int edad = (int)(int32_t)(e.ahora - v.t0);
+    if (edad < 0 || edad > ventana) continue;
+    const int xa = x1 - (int)((x1 - x0) * (float)edad / ventanaF);
+    const int largo = (int)((x1 - x0) * dur * 1000.f / ventanaF);
     const int y = yDe(v.hz);
     if (y < y0 - 2 || y > y1 + 2) continue;
     const int grosor = 2 + (int)(3 * v.vel);
