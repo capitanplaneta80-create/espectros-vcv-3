@@ -13,6 +13,7 @@ T=$(mktemp -d)
 NUCLEOS="lyapunov:lyap"
 [ -f nucleos/ganglio/Nucleo.hpp ] && NUCLEOS="$NUCLEOS ganglio:ganglio"
 [ -f nucleos/rydberg/Nucleo.hpp ] && NUCLEOS="$NUCLEOS rydberg:rydberg"
+[ -f nucleos/minkowski/Nucleo.hpp ] && NUCLEOS="$NUCLEOS minkowski:mink"
 
 if grep -rnE '#include *[<"](rack|Arduino|M5|daisy|freertos|esp_)' nucleos/; then
   echo "✗ un núcleo incluye una cabecera de plataforma"; FALLA=1

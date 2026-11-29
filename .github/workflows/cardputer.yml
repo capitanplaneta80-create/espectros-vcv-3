@@ -32,6 +32,9 @@ jobs:
           - instrumento: lyapunov
             titulo: LYAPUNOV para Cardputer ADV
             prueba: test/cardputer_lyapunov_test.cpp
+          - instrumento: minkowski
+            titulo: MINKOWSKI para Cardputer ADV
+            prueba: test/cardputer_minkowski_test.cpp
     steps:
       - uses: actions/checkout@v4
       - name: Probar MIDI y parámetros en el computador

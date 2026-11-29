@@ -65,3 +65,4 @@ Además, cada núcleo tiene su prueba en `test/`: corre minutos de audio sin el 
 | LYAPUNOV | 20 KB | 0,7 % de un núcleo | compila |
 | GANGLIO | 15 KB (con canto, lectura, sentidos y plasticidad) | 1,2 % de un núcleo | compila |
 | RYDBERG | 29 KB | 1,1 % de un núcleo | compila |
+| MINKOWSKI | 7 KB | 0,9 % de un núcleo | sin probar aún |
