@@ -22,7 +22,7 @@ int main(int argc, char** argv) {
   const char* dir = argc > 1 ? argv[1] : ".";
   const float segundos = argc > 2 ? (float)atof(argv[2]) : 30.f;
   static lyap::Nucleo n; static Ajustes a; static Estado e;
-  a.deFabrica(); a.v[P_F0] = 1.f;   // f0 = 2 Hz: se ven los péndulos y vuelcan a menudo
+  a.deFabrica();
   aplicar(a, n); cargarAfinacion(n, a.entero(P_AFIN)); n.init(32000.f);
   e.n = &n; e.a = &a;
   SalidaNotas sal; configurar(sal, a); Bytes b; int bytes = 0;

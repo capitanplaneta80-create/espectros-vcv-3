@@ -10,6 +10,7 @@
 #include <string.h>
 #include "lyapunov/Nucleo.hpp"
 #include "Midi.hpp"
+#include "comun/Sonoridades.hpp"
 
 namespace lcard {
 
@@ -25,9 +26,9 @@ enum Tipo : uint8_t { T_NUM, T_LISTA, T_BOOL, T_ACCION };
 
 enum Param : uint8_t {
   // PÉNDULO
-  P_REGIMEN, P_F0, P_ENERGIA, P_IMPULSO, P_D0, P_TIEMPO, P_AUTO,
+  P_REGIMEN, P_F0A, P_F0F, P_ENERGIA, P_IMPULSO, P_D0, P_TIEMPO, P_AUTO,
   // SONIDO
-  P_SONIDO, P_BASE, P_AFIN, P_ATRACCION, P_MEZCLA, P_NIVEL, P_PARLANTE,
+  P_SONIDO, P_SONOR, P_FISICA, P_ATAQUE, P_CAIDA, P_MASA, P_ALTURA, P_BASE, P_AFIN, P_ATRACCION, P_MEZCLA, P_NIVEL, P_PARLANTE,
   // MIDI
   P_MSAL, P_MCANAL, P_MBEND, P_MINSTR, P_MDUR, P_MENT, P_MPINES, P_MPRUEBA,
   // PANTALLA
@@ -38,7 +39,11 @@ enum Param : uint8_t {
 static const char* const NOMBRE_REGIMEN[3] = {"PEQUEÑOS", "GRANDES", "DIVERGENCIA"};
 static const char* const DESC_REGIMEN[3] = {"modos normales: sin caos", "oscilaciones grandes: caos", "se suelta de nuevo tras el horizonte"};
 static const char* const NOMBRE_SONIDO[2] = {"AUDIFICACIÓN", "FM"};
-static const char* const DESC_SONIDO[2] = {"la masa es la forma de onda", "los ángulos modulan dos osciladores"};
+static const char* const DESC_SONIDO[2] = {"la masa es la forma de onda", "los ángulos tocan la afinación"};
+using espectros::N_SONORIDADES;
+using espectros::NOMBRE_SONORIDAD;
+using espectros::FAMILIA_SONORIDAD;
+static const int SONORIDAD_FABRICA = 9;   // cuerda pulsada
 
 // la salida MIDI de LYAPUNOV suma GEMELOS: A y B, cada uno en su canal
 enum SalidaL : uint8_t { SL_NO = 0, SL_UNICO, SL_OCHO, SL_SEMI, SL_GEMELOS, N_SL };
@@ -57,15 +62,22 @@ struct Def {
 
 static const Def DEFS[N_PARAMS] = {
   {G_PENDULO, T_LISTA, "RÉGIMEN", 0, 2, 1, lyap::GRANDES, false},
-  {G_PENDULO, T_NUM, "f0", -4.25f, 7.75f, 1.f / 12.f, 59.f / 12.f, false},        // log2 Hz: 0,05–215 Hz, en semitonos
+  {G_PENDULO, T_NUM, "f0 AUDIO", 1, 7.75f, 1.f / 12.f, 59.f / 12.f, false},       // log2 Hz: 2–215 Hz, en semitonos (30 Hz)
+  {G_PENDULO, T_NUM, "f0 FM", -4.25f, 2.75f, 1.f / 12.f, -1.5f, false},            // log2 Hz: 0,05–6,7 Hz (0,35 Hz: el gesto lento)
   {G_PENDULO, T_NUM, "ENERGÍA", 0, 1, 0.05f, 0.5f, false},
   {G_PENDULO, T_NUM, "IMPULSO", -1, 1, 0.05f, 0, false},
   {G_PENDULO, T_NUM, "SEPARACIÓN", -5, 1, 0.25f, -1, false},                       // log10 de grados
   {G_PENDULO, T_NUM, "TIEMPO", 0, 2, 0.05f, 1, false},
   {G_PENDULO, T_BOOL, "AUTO-SOLTAR", 0, 1, 1, 1, false},
 
-  {G_SONIDO, T_LISTA, "SONIDO", 0, 1, 1, lyap::AUDIFICACION, false},
-  {G_SONIDO, T_NUM, "BASE", -24, 36, 0.5f, 0, false},                      // semitonos respecto a La 110, en cuartos de tono
+  {G_SONIDO, T_LISTA, "SONIDO", 0, 1, 1, lyap::FM, false},
+  {G_SONIDO, T_LISTA, "SONORIDAD", 0, N_SONORIDADES - 1, 1, SONORIDAD_FABRICA, false},
+  {G_SONIDO, T_NUM, "FÍSICA", 0, 1, 0.05f, 0.35f, false},
+  {G_SONIDO, T_NUM, "ATAQUE", 0, 1, 0.05f, 0.5f, false},
+  {G_SONIDO, T_NUM, "CAÍDA", 0, 1, 0.05f, 0.5f, false},
+  {G_SONIDO, T_NUM, "MASA", 0, 1, 0.05f, 0.5f, false},
+  {G_SONIDO, T_NUM, "ALTURA", -24, 24, 1, 0, false},
+  {G_SONIDO, T_NUM, "BASE", -24, 36, 0.5f, 12, false},                     // semitonos respecto a La 110, en cuartos de tono (220 Hz: el parlante no da graves)
   {G_SONIDO, T_LISTA, "AFINACIÓN", 0, N_AFINACIONES - 1, 1, 1, false},
   {G_SONIDO, T_NUM, "ATRACCIÓN", 0, 1, 0.05f, 1, false},
   {G_SONIDO, T_NUM, "MEZCLA A·B", 0, 2, 0.1f, 1, false},
@@ -136,7 +148,8 @@ static inline void cargarAfinacion(lyap::Nucleo& n, int k) {
 static inline void aplicar(const Ajustes& a, lyap::Nucleo& n) {
   n.regimen = a.entero(P_REGIMEN);
   n.sonido = a.entero(P_SONIDO);
-  n.f0 = f0Hz(a.v[P_F0]);
+  if (n.sonido == lyap::FM) n.f0 = f0Hz(a.v[P_F0F]); else n.f0 = f0Hz(a.v[P_F0A]);
+  n.notasMelodia = true;
   n.baseHz = baseHz(a.v[P_BASE]);
   n.energia = a.v[P_ENERGIA];
   n.impulso = a.v[P_IMPULSO];
@@ -146,6 +159,12 @@ static inline void aplicar(const Ajustes& a, lyap::Nucleo& n) {
   n.autoSoltar = a.si(P_AUTO);
   n.afin.raizHz = n.baseHz;
   n.afin.atraccion = a.v[P_ATRACCION];
+}
+
+// la forma de la sonoridad (el modelo lo cambia el hilo de audio: elegir() apaga las voces)
+template <class S> static inline void aplicarForma(const Ajustes& a, S& son) {
+  son.fisica = a.v[P_FISICA];
+  son.forma.ataque = a.v[P_ATAQUE]; son.forma.caida = a.v[P_CAIDA]; son.forma.masa = a.v[P_MASA]; son.forma.altura = a.v[P_ALTURA];
 }
 
 static inline int paramsDe(Grupo g, Param* lista) {
@@ -165,13 +184,20 @@ static inline void textoValor(const Ajustes& a, Param p, char* val, int tv, char
   desc[0] = 0;
   switch (p) {
     case P_REGIMEN: snprintf(val, tv, "%s", NOMBRE_REGIMEN[a.entero(p)]); snprintf(desc, td, "%s", DESC_REGIMEN[a.entero(p)]); break;
-    case P_F0: textoHz(f0Hz(x), val, tv); snprintf(desc, td, a.entero(P_SONIDO) == lyap::AUDIFICACION ? "frecuencia natural: la altura" : "frecuencia natural: el tempo"); break;
+    case P_F0A: textoHz(f0Hz(x), val, tv); snprintf(desc, td, a.entero(P_SONIDO) == lyap::AUDIFICACION ? "la altura del péndulo (suena)" : "la altura en AUDIO (ahora: FM)"); break;
+    case P_F0F: textoHz(f0Hz(x), val, tv); snprintf(desc, td, a.entero(P_SONIDO) == lyap::FM ? "el tempo de la melodía (suena)" : "el tempo en FM (ahora: AUDIO)"); break;
     case P_ENERGIA: snprintf(val, tv, "%d %%", (int)roundf(x * 100)); snprintf(desc, td, "ángulos al soltar (ESPACIO)"); break;
     case P_IMPULSO: snprintf(val, tv, "%+d %%", (int)roundf(x * 100)); snprintf(desc, td, x < -0.01f ? "fricción: se apaga" : (x > 0.01f ? "bombeo: gana energía" : "conservativo")); break;
     case P_D0: { const float g = d0Grados(x); if (g < 0.001f) snprintf(val, tv, "%.0e°", g); else snprintf(val, tv, "%.3g°", g); snprintf(desc, td, "cuánto difieren A y B al soltar"); break; }
     case P_TIEMPO: snprintf(val, tv, "x%.2f", x); snprintf(desc, td, x < 0.01f ? "congelado" : "escala del tiempo físico"); break;
     case P_AUTO: snprintf(val, tv, "%s", a.si(p) ? "SÍ" : "NO"); snprintf(desc, td, "en DIVERGENCIA, volver a soltar"); break;
     case P_SONIDO: snprintf(val, tv, "%s", NOMBRE_SONIDO[a.entero(p)]); snprintf(desc, td, "%s", DESC_SONIDO[a.entero(p)]); break;
+    case P_SONOR: snprintf(val, tv, "%s", NOMBRE_SONORIDAD[a.entero(p)]); snprintf(desc, td, "%s", FAMILIA_SONORIDAD[a.entero(p)]); break;
+    case P_FISICA: snprintf(val, tv, "%d %%", (int)roundf(x * 100)); snprintf(desc, td, "la fórmula bajo la sonoridad"); break;
+    case P_ATAQUE: snprintf(val, tv, "%d %%", (int)roundf(x * 100)); snprintf(desc, td, "de golpe seco a entrada lenta"); break;
+    case P_CAIDA: snprintf(val, tv, "%d %%", (int)roundf(x * 100)); snprintf(desc, td, "de breve a larga"); break;
+    case P_MASA: snprintf(val, tv, "%d %%", (int)roundf(x * 100)); snprintf(desc, td, "de brillante a oscura y grave"); break;
+    case P_ALTURA: snprintf(val, tv, "%+d st", a.entero(p)); snprintf(desc, td, "transpone y vuelve a la afinación"); break;
     case P_BASE: { const float hz = baseHz(x); char n[16]; nombreAltura(hz, n, sizeof n); snprintf(val, tv, "%.1f Hz", hz); snprintf(desc, td, "%s · raíz de la afinación", n); break; }
     case P_AFIN: { const int k = a.entero(p); snprintf(val, tv, "%s", AFINACIONES[k].nombre); snprintf(desc, td, "%d/%d · %s", k + 1, N_AFINACIONES, AFINACIONES[k].grupo); break; }
     case P_ATRACCION: snprintf(val, tv, "%d %%", (int)roundf(x * 100)); snprintf(desc, td, "cuánto atrae la afinación"); break;
@@ -224,7 +250,7 @@ static inline void configurar(SalidaNotas& s, const Ajustes& a) {
 
 struct MapaCC { uint8_t cc; Param p; };
 static const MapaCC MAPA_CC[] = {
-  {1, P_IMPULSO}, {7, P_NIVEL}, {71, P_F0}, {74, P_MEZCLA}, {75, P_ATRACCION}, {76, P_TIEMPO}, {77, P_ENERGIA},
+  {1, P_IMPULSO}, {7, P_NIVEL}, {71, P_F0A}, {72, P_F0F}, {73, P_CAIDA}, {74, P_MEZCLA}, {75, P_ATRACCION}, {76, P_TIEMPO}, {77, P_ENERGIA},
 };
 static const int N_MAPA_CC = sizeof(MAPA_CC) / sizeof(MAPA_CC[0]);
 static inline float ccAValor(Param p, uint8_t v) {

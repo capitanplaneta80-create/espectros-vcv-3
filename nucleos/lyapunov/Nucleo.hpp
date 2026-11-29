@@ -95,6 +95,13 @@ class Nucleo {
   struct Nota { bool on = false; float hz = 0, vel = 0; };
   Nota notaA, notaB;         // vuelcos de cada gemelo, cuantizados a la afinación
   bool horizonte = false;    // flanco: los gemelos acaban de separarse (se perdió la predicción)
+  // tonos continuos de cada gemelo (voz FM o altura audificada) para una capa de sonoridades, como en la web;
+  // se renuevan cada 8 pasos de física (≈1 ms) y entonces tonos = true durante esa muestra
+  struct Tono { float hz = 110, amp = 0; };
+  Tono tonoA, tonoB;
+  bool tonos = false;
+  // en FM, cada vez que la portadora cambia de grado de la afinación sale una nota (la melodía del péndulo)
+  bool notasMelodia = false;
 
   // ---- acciones
   void soltar() { relReq_ = true; }
@@ -117,7 +124,7 @@ class Nucleo {
 
   // una muestra de audio: a, b y mezcla en ±1 (ya limitadas)
   void process(float& outA, float& outB, float& outM) {
-    notaA.on = notaB.on = false; horizonte = false;
+    notaA.on = notaB.on = false; horizonte = false; tonos = false;
     if (cnt_ == 0) physicsTick();
     const float frac = (float)cnt_ / os_;
     if (++cnt_ >= os_) cnt_ = 0;
@@ -142,6 +149,8 @@ class Nucleo {
   bool relReq_ = false, kickReq_ = false, pertReq_ = false, syncReq_ = false;
   float kickAmt_ = 1.f;
   double simT_ = 0, lastFlipA_ = 0, lastFlipB_ = 0;
+  float ultMelA_ = 0, ultMelB_ = 0;
+  int cuentaTono_ = 0;
   float prevT2A_ = 0, prevT2B_ = 0, delta0_ = 0.1f * DEG;
   double nextHist_ = 0;
   void reiniciarHist() { histCount = 0; nextHist_ = 0; histPaso = 0.25f; }
@@ -206,6 +215,12 @@ class Nucleo {
     }
   }
 
+  void melodia(const Voz& v, double& lastFlip, float& ult, Nota& out) {
+    if (out.on || fabsf(v.tfc - ult) <= 0.5f || simT_ - lastFlip <= 0.09) return;
+    lastFlip = simT_; ult = v.tfc;
+    out.on = true; out.hz = v.tfc; out.vel = 0.35f + 0.4f * v.amp;
+  }
+
   void physicsTick() {
     if (relReq_) { relReq_ = false; release(); }
     const float w0 = this->w0();
@@ -239,6 +254,19 @@ class Nucleo {
     simT_ += 1.0 / physRate_;
     vuelco(A, prevT2A_, lastFlipA_, notaA, w0);
     vuelco(B, prevT2B_, lastFlipB_, notaB, w0);
+    if (notasMelodia && sonido == FM && afin.on()) { melodia(vA_, lastFlipA_, ultMelA_, notaA); melodia(vB_, lastFlipB_, ultMelB_, notaB); }
+    if (++cuentaTono_ >= 8) {
+      cuentaTono_ = 0; tonos = true;
+      float mb = mezcla; if (mb > 1.f) mb = 1.f;
+      if (sonido == FM) { tonoA.hz = vA_.tfc; tonoA.amp = vA_.tamp * 0.8f; tonoB.hz = vB_.tfc; tonoB.amp = vB_.tamp * 0.8f * mb; }
+      else {
+        float f = f0; while (f < 55.f) f *= 2.f;
+        float sp = fabsf(xA_ - pxA_) * physRate_ / (f0 * 4.f + 1e-3f); if (sp > 1.f) sp = 1.f;
+        const float d = fabsf(xB_ - xA_);
+        tonoA.hz = f; tonoA.amp = 0.25f + 0.6f * sp;
+        tonoB.hz = f * (1.f + 0.02f * d); tonoB.amp = mb * 0.5f * d;
+      }
+    }
 
     // ---- divergencia y exponente de Lyapunov
     const float d1 = wrapPi(A.t1 - B.t1), d2 = wrapPi(A.t2 - B.t2);

@@ -3,6 +3,8 @@
 //  · pantalla TERM512 (320×240): espacio de visualización (PÉNDULOS, DIVERGENCIA, CANTO)
 //  · pantalla nativa (240×135): espacio de control, con letra grande
 //  · Unit MIDI SAM2695 (Grove): cada vuelco sale como nota en la afinación, con su pitch bend; entra MIDI
+//  · sonoridades (Hornbostel y Sachs), como en la suite web: la física decide cuándo y a qué altura, el cuerpo
+//    elegido (cuerda, campana, flauta…) decide cómo suena, siempre en la afinación
 //
 //  Ph.D. Mauricio Vásquez Arias · Profesor titular – Investigador asociado
 //  Escuela de Artes y Humanidades, Universidad EAFIT
@@ -25,6 +27,8 @@ static const int N_BUF = 3;
 static const uint32_t BAUD_MIDI = 31250;
 
 static lyap::Nucleo nucleo;
+static espectros::Sonoridades<8, 4, 2> sonoridad;   // menos voces que en la web y a media tasa: el ESP32-S3 no da para más
+static espectros::Biquad pasoAltoParlante;        // el parlante del Cardputer no da graves: se los quitamos antes
 static Ajustes ajustes;
 static Estado estado;
 static Preferences prefs;
@@ -40,7 +44,7 @@ static LectorMidi lector;
 static SemaphoreHandle_t candadoMidi;
 
 // órdenes de la interfaz al hilo de audio (los gestos tocan el estado de los péndulos: solo el audio los aplica)
-enum Orden : uint8_t { O_SOLTAR, O_PERTURBAR, O_SINCRO, O_GOLPE, O_PREPARAR_MIDI, O_PANICO };
+enum Orden : uint8_t { O_SOLTAR, O_PERTURBAR, O_SINCRO, O_GOLPE, O_PREPARAR_MIDI, O_PANICO, O_SONORIDAD };
 struct Cmd { Orden o; float a; };
 static QueueHandle_t ordenes;
 static void ordenar(Orden o, float a = 0) { Cmd c{o, a}; xQueueSend(ordenes, &c, 0); }
@@ -69,7 +73,7 @@ static void iniciarUart() {
 // ----------------------------------------------------------------------------- hilo de audio (núcleo 0)
 static void tareaAudio(void*) {
   static int16_t buf[N_BUF][BLOQUE_AUDIO];
-  int cual = 0, afinCargada = -1;
+  int cual = 0, afinCargada = -1, ajusteVoces = 0;
   float tiempoEf = 1.f;
   Bytes b;
   for (;;) {
@@ -83,6 +87,7 @@ static void tareaAudio(void*) {
         case O_GOLPE: nucleo.golpe(c.a); break;
         case O_PANICO: salida.panico(b); break;
         case O_PREPARAR_MIDI: salida.panico(b); enviar(b); b.limpiar(); configurar(salida, ajustes); salida.preparar(b); break;
+        case O_SONORIDAD: sonoridad.elegir((int)c.a); break;
       }
       enviar(b);
     }
@@ -99,20 +104,28 @@ static void tareaAudio(void*) {
     const uint32_t ahora = millis();
     const float t = ahora / 1000.f;
     int16_t* out = buf[cual];
-    const float vol = (float)(ajustes.entero(P_PARLANTE) > 0);
+    const float vol = 0.8f * (float)(ajustes.entero(P_PARLANTE) > 0);
     b.limpiar();
     for (int i = 0; i < BLOQUE_AUDIO; ++i) {
       float a, bb, m; nucleo.process(a, bb, m);
       // los vuelcos son eventos de una muestra: se leen aquí mismo
-      if (nucleo.notaA.on) { estado.nota(0, nucleo.notaA.hz, nucleo.notaA.vel, ahora); salida.nota(nucleo.notaA.hz, nucleo.notaA.vel, t, b, 0); }
-      if (nucleo.notaB.on) { estado.nota(1, nucleo.notaB.hz, nucleo.notaB.vel, ahora); salida.nota(nucleo.notaB.hz, nucleo.notaB.vel, t, b, 1); }
+      if (nucleo.notaA.on) { estado.nota(0, nucleo.notaA.hz, nucleo.notaA.vel, ahora); sonoridad.nota(nucleo.notaA.hz, nucleo.notaA.vel, 0.25f); if (b.n < 200) salida.nota(nucleo.notaA.hz, nucleo.notaA.vel, t, b, 0); }
+      if (nucleo.notaB.on) { estado.nota(1, nucleo.notaB.hz, nucleo.notaB.vel, ahora); sonoridad.nota(nucleo.notaB.hz, nucleo.notaB.vel, 0.25f); if (b.n < 200) salida.nota(nucleo.notaB.hz, nucleo.notaB.vel, t, b, 1); }
+      if (nucleo.tonos) { sonoridad.tono(0, nucleo.tonoA.hz, nucleo.tonoA.amp); sonoridad.tono(1, nucleo.tonoB.hz, nucleo.tonoB.amp); }
       if (nucleo.horizonte) { estado.horizonteT = ahora; horizonteNuevo = true; }
-      float s = m * vol;
-      s = fminf(1.f, fmaxf(-1.f, s));
+      float s = pasoAltoParlante.process(sonoridad.process(m)) * vol;
+      s = fminf(0.95f, fmaxf(-0.95f, s));
       out[i] = (int16_t)(s * 32000.f);
     }
     const float uso = (micros() - t0) / (1e6f * BLOQUE_AUDIO / SR);
     estado.cpu += (uso - estado.cpu) * 0.05f;
+    // si falta CPU, la sonoridad cede voces antes de que el búfer se vacíe (eso se oiría como chasquidos)
+    if (++ajusteVoces >= 60) {
+      ajusteVoces = 0;
+      if (estado.cpu > 0.8f && sonoridad.maxVoces > 2) --sonoridad.maxVoces;
+      else if (estado.cpu < 0.55f && sonoridad.maxVoces < 8) ++sonoridad.maxVoces;
+      estado.voces = sonoridad.maxVoces;
+    }
     salida.tick(t, b);
     enviar(b);
 
@@ -144,13 +157,15 @@ static Param elegido() { return listaGrupo[estado.sel]; }
 
 static void alCambiar(Param p) {
   aplicar(ajustes, nucleo);
+  aplicarForma(ajustes, sonoridad);
   switch (p) {
     case P_PARLANTE: M5Cardputer.Speaker.setVolume((uint8_t)(ajustes.entero(P_PARLANTE) * 25)); break;
     case P_LUZ: M5Cardputer.Display.setBrightness((uint8_t)(ajustes.entero(P_LUZ) * 25)); break;
     case P_INV: if (extLista) term.invertir(ajustes.si(P_INV)); break;
     case P_MSAL: case P_MCANAL: case P_MBEND: case P_MINSTR: case P_MDUR: ordenar(O_PREPARAR_MIDI); break;
     case P_MPINES: iniciarUart(); ordenar(O_PREPARAR_MIDI); break;
-    case P_REGIMEN: ordenar(O_SOLTAR); break;   // el régimen vale desde el soltar (la energía, desde el próximo ESPACIO)
+    case P_REGIMEN: ordenar(O_SOLTAR); break;
+    case P_SONOR: ordenar(O_SONORIDAD, (float)ajustes.entero(P_SONOR)); break;   // el régimen vale desde el soltar (la energía, desde el próximo ESPACIO)
     default: break;
   }
   guardarAjustesEn = millis() + 2000;
@@ -197,6 +212,8 @@ static void tecla(char k, bool fn) {
     case '1': case '2': case '3':
       ajustes.v[P_REGIMEN] = (float)(k - '1'); alCambiar(P_REGIMEN); estado.avisar(NOMBRE_REGIMEN[k - '1']); break;
     case 'a': ajustes.mover(P_SONIDO, 1); alCambiar(P_SONIDO); estado.avisar(NOMBRE_SONIDO[ajustes.entero(P_SONIDO)]); break;
+    case '[': case ']':
+      ajustes.mover(P_SONOR, k == ']' ? 1 : -1); alCambiar(P_SONOR); estado.avisar(NOMBRE_SONORIDAD[ajustes.entero(P_SONOR)]); break;
     case 't': ajustes.mover(P_AFIN, fn ? -1 : 1); alCambiar(P_AFIN); estado.avisar(AFINACIONES[ajustes.entero(P_AFIN)].nombre); break;
     case 'v': ajustes.mover(P_VISTA, fn ? -1 : 1); alCambiar(P_VISTA); estado.avisar(NOMBRE_VISTA[ajustes.entero(P_VISTA)]); break;
     case 'p': ordenar(O_PANICO); estado.avisar("PÁNICO MIDI"); break;
@@ -297,6 +314,11 @@ void setup() {
   aplicar(ajustes, nucleo);
   cargarAfinacion(nucleo, ajustes.entero(P_AFIN));
   nucleo.init((float)SR);
+  sonoridad.afin = &nucleo.afin;
+  sonoridad.init((float)SR);
+  sonoridad.elegir(ajustes.entero(P_SONOR));
+  aplicarForma(ajustes, sonoridad);
+  pasoAltoParlante.highpass((float)SR, 110.f);
   estado.n = &nucleo; estado.a = &ajustes;
 
   auto sc = M5Cardputer.Speaker.config();

@@ -33,6 +33,7 @@ struct Estado {
   NotaVis notas[N_NOTAS_VIS] = {};
   uint32_t nNotas = 0, vuelcos = 0;
   float cpu = 0.f;
+  int voces = 8;
   bool ayuda = false, prueba = false, congelado = false;
   int pinesTX = 1, pinesRX = 2;
 
@@ -78,7 +79,7 @@ __attribute__((noinline)) static void dibujarControl(Lienzo& g, const Estado& e)
       "B perturbar a B   Y sincronizar",
       "G golpe   C congelar el tiempo",
       "1 2 3  régimen   A audificación / FM",
-      "T afinación siguiente   V vista",
+      "T afinación  V vista  [ ] sonoridad",
       "P pánico MIDI   fn: x5 · al revés"};
     for (int i = 0; i < 8; ++i) texto(g, L[i], 6, 26 + i * 13, C(i % 2 ? C_CREMA : 0xD8CBB8));
     return;
@@ -198,7 +199,7 @@ __attribute__((noinline)) static void columnaDerecha(Lienzo& g, const Estado& e)
   medidor(g, x, y, w, "ENERGÍA", (n.energiaG + 3.f) / 7.5f, I_OCRE); y += 17;
   char s[40];
   snprintf(s, sizeof s, "lambda %.3f", sep ? n.lambda : n.lambdaVivo); texto(g, s, x, y + 2, sep ? I_H + 15 : I_CREMA); y += 11;
-  snprintf(s, sizeof s, "tau %.0f", (double)n.tau); texto(g, s, x, y + 2, I_GRIS); y += 11;
+  { char so[20]; snprintf(so, sizeof so, "%s", NOMBRE_SONORIDAD[a.entero(P_SONOR)]); texto(g, so, x, y + 2, I_TEAL); y += 11; }
   if (sep) { snprintf(s, sizeof s, "horiz. %.0f", n.tauSplit); texto(g, s, x, y + 2, I_H + 12); }
   else texto(g, "predecible", x, y + 2, I_GRIS);
   y += 11;
@@ -206,7 +207,7 @@ __attribute__((noinline)) static void columnaDerecha(Lienzo& g, const Estado& e)
     char af[16]; snprintf(af, sizeof af, "%s", AFINACIONES[a.entero(P_AFIN)].nombre);
     texto(g, af, x, y + 2, I_GRIS); y += 11;
   }
-  snprintf(s, sizeof s, "cpu %d%%", (int)(e.cpu * 100 + 0.5f)); texto(g, s, x, y + 2, e.cpu > 0.8f ? I_ROJO : I_GRIS); y += 14;
+  snprintf(s, sizeof s, "cpu %d%% · %d v", (int)(e.cpu * 100 + 0.5f), e.voces); texto(g, s, x, y + 2, e.cpu > 0.8f ? I_ROJO : I_GRIS); y += 14;
   const bool sal = e.ahora - e.midiSalT < 120, ent = e.ahora - e.midiEntT < 120;
   g.fillCircle(x + 3, y + 4, 3, sal ? I_OCRE : I_GRIS_OSC); texto(g, "OUT", x + 9, y + 1, I_GRIS);
   g.fillCircle(x + 39, y + 4, 3, ent ? I_TEAL : I_GRIS_OSC); texto(g, "IN", x + 45, y + 1, I_GRIS);

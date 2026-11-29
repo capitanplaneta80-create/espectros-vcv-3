@@ -16,6 +16,21 @@ El núcleo es el mismo del módulo LYAPUNOV de VCV Rack (`nucleos/lyapunov/Nucle
 
 Descarga `lyapunov-cardputer.bin` de la versión **lyapunov-cardputer** del repositorio y ábrelo desde el **Launcher**. `lyapunov-cardputer-completo.bin` es la imagen completa para M5Burner o esptool en la dirección `0x0`; borra el Launcher.
 
+## Sonido: como en la versión web
+
+- **SONIDO FM** (de fábrica): los ángulos del péndulo tocan la afinación. El péndulo se mueve lento (**f0 FM**, 0,35 Hz), así que la voz recorre los grados de la escala como una melodía, y cada cambio de grado es una nota. **AUDIO** es la audificación: la masa es la forma de onda, a **f0 AUDIO** (30 Hz). Cada modo tiene su propia f0, igual que en la web.
+- **SONORIDAD:** las 20 sonoridades de la suite web, según Hornbostel y Sachs, más FÍSICA, que deja sonar solo la fórmula:
+  - idiófonos: madera, campana, lamelófono, cristal;
+  - membranófonos: tambor de marco, timbal, tabla, tambor parlante;
+  - cordófonos: pulsada, frotada, percutida, jawari;
+  - aerófonos: flauta, caña, metal, lengüeta libre;
+  - electrófonos: senoidal, FM, cuadrada, ruido resonante.
+
+  La física decide cuándo y a qué altura; el cuerpo elegido decide cómo suena, siempre en la afinación y con reverberación. De fábrica: cuerda **PULSADA**.
+- **FÍSICA:** cuánto se oye la fórmula bajo la sonoridad (35 %). **ATAQUE, CAÍDA, MASA y ALTURA** dan forma al cuerpo, como los deslizadores de la web.
+- El parlante del Cardputer no da graves. Por eso la base de fábrica es 220 Hz y un filtro quita lo que el parlante convertiría en chasquidos.
+- Si falta CPU, la sonoridad cede voces antes de que se corte el audio. La columna derecha muestra «cpu · voces».
+
 ## Las tres vistas de la TERM512
 
 - **PÉNDULOS:** los dos gemelos, A en cian y B en magenta, con las estelas de su segunda masa. Tras el horizonte, la estela de B se vuelve ámbar.
@@ -28,8 +43,8 @@ La columna derecha muestra los últimos vuelcos («A Mi4 +17c»), la separación
 
 | Grupo | Parámetros |
 |---|---|
-| PÉNDULO | RÉGIMEN (pequeños, grandes, divergencia) · f0 (0,05–215 Hz) · ENERGÍA · IMPULSO (fricción ↔ bombeo) · SEPARACIÓN δ0 · TIEMPO · AUTO-SOLTAR |
-| SONIDO | SONIDO (audificación o FM) · BASE (raíz de la afinación) · AFINACIÓN (38) · ATRACCIÓN · MEZCLA A·B · NIVEL · PARLANTE |
+| PÉNDULO | RÉGIMEN (pequeños, grandes, divergencia) · f0 AUDIO (2–215 Hz) · f0 FM (0,05–6,7 Hz) · ENERGÍA · IMPULSO (fricción ↔ bombeo) · SEPARACIÓN δ0 · TIEMPO · AUTO-SOLTAR |
+| SONIDO | SONIDO (FM o audio) · SONORIDAD (21) · FÍSICA · ATAQUE · CAÍDA · MASA · ALTURA · BASE (raíz de la afinación) · AFINACIÓN (38) · ATRACCIÓN · MEZCLA A·B · NIVEL · PARLANTE |
 | MIDI | SALIDA MIDI · CANAL · RANGO BEND · INSTRUMENTO · DURACIÓN · ENTRADA MIDI · PINES GROVE · PROBAR MIDI |
 | PANTALLA | VISTA · CONTROLADOR · INVERTIR · VELOCIDAD SPI · LUZ · PROBAR PANTALLA |
 
@@ -48,7 +63,8 @@ La ENERGÍA se aplica al soltar (ESPACIO). Cambiar el RÉGIMEN suelta de nuevo l
 | G | golpe a los dos |
 | C | congelar el tiempo (se desliza a 0 y vuelve) |
 | 1 · 2 · 3 | régimen PEQUEÑOS · GRANDES · DIVERGENCIA |
-| A | sonido: audificación o FM |
+| A | sonido: FM o audio |
+| `[` · `]` | sonoridad anterior · siguiente |
 | T | afinación siguiente (fn + T, la anterior) |
 | V | vista de la TERM512 |
 | P · H | pánico MIDI · ayuda |
@@ -70,4 +86,4 @@ La ENERGÍA se aplica al soltar (ESPACIO). Cambiar el RÉGIMEN suelta de nuevo l
 
 - **Una nota:** pasa a ser la BASE, así que la afinación entera se transpone, y golpea a los dos péndulos con su velocidad.
 - **Cambio de programa:** elige la afinación.
-- **CC:** 1 impulso · 7 nivel · 71 f0 · 74 mezcla · 75 atracción · 76 tiempo · 77 energía.
+- **CC:** 1 impulso · 7 nivel · 71 f0 AUDIO · 72 f0 FM · 73 caída · 74 mezcla · 75 atracción · 76 tiempo · 77 energía.

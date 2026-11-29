@@ -15,10 +15,11 @@ int main() {
   // ---- parámetros de fábrica = los del módulo de VCV
   Ajustes a; a.deFabrica();
   lyap::Nucleo n; aplicar(a, n);
-  CHECK(n.regimen == lyap::GRANDES && n.sonido == lyap::AUDIFICACION, "régimen y sonido");
-  CHECK(fabsf(n.f0 - 30.27f) < 0.1f, "f0 %.2f", n.f0);
-  CHECK(fabsf(n.baseHz - 110.f) < 0.01f && fabsf(n.d0Grados - 0.1f) < 1e-4f, "base y δ0");
-  CHECK(fabsf(f0Hz(DEFS[P_F0].min) - 0.0526f) < 0.001f && fabsf(f0Hz(DEFS[P_F0].max) - 215.3f) < 0.5f, "rango f0");
+  CHECK(n.regimen == lyap::GRANDES && n.sonido == lyap::FM, "régimen y sonido");
+  CHECK(fabsf(n.f0 - 0.354f) < 0.01f && n.notasMelodia, "f0 FM %.3f", n.f0);
+  CHECK(fabsf(n.baseHz - 220.f) < 0.01f && fabsf(n.d0Grados - 0.1f) < 1e-4f, "base 220 y δ0");
+  CHECK(fabsf(f0Hz(DEFS[P_F0F].min) - 0.0526f) < 0.001f && fabsf(f0Hz(DEFS[P_F0A].max) - 215.3f) < 0.5f && fabsf(f0Hz(DEFS[P_F0A].def) - 30.27f) < 0.1f, "rangos de f0");
+  a.v[P_SONIDO] = lyap::AUDIFICACION; aplicar(a, n); CHECK(fabsf(n.f0 - 30.27f) < 0.1f, "f0 AUDIO %.2f", n.f0); a.deFabrica(); aplicar(a, n);
   int total = 0; Param lista[N_PARAMS];
   for (int g = 0; g < N_GRUPOS; ++g) total += paramsDe((Grupo)g, lista);
   CHECK(total == N_PARAMS, "grupos");
@@ -48,7 +49,7 @@ int main() {
   CHECK(notaABase(127) <= DEFS[P_BASE].max && notaABase(0) >= DEFS[P_BASE].min, "rango de la base");
 
   // ---- el núcleo con la afinación: los vuelcos caen en la escala y el audio no satura
-  a.deFabrica(); a.v[P_F0] = 1.f; aplicar(a, n); cargarAfinacion(n, a.entero(P_AFIN)); n.init(32000.f);
+  a.deFabrica(); a.v[P_SONIDO] = lyap::AUDIFICACION; a.v[P_F0A] = 1.f; aplicar(a, n); cargarAfinacion(n, a.entero(P_AFIN)); n.init(32000.f);
   int vuelcos = 0, fuera = 0; float pico = 0;
   for (int k = 0; k < 32000 * 30; ++k) {
     float A, B, M; n.process(A, B, M);
@@ -65,6 +66,40 @@ int main() {
   CHECK(fuera == 0, "%d notas fuera de la afinación", fuera);
   CHECK(pico < 0.99f, "pico %.3f", pico);
   printf("30 s con f0 = 2 Hz: %d vuelcos, todos en %s, pico %.2f, lambda %.3f\n", vuelcos, AFINACIONES[a.entero(P_AFIN)].nombre, pico, n.lambda);
+  // ---- sonoridades: las 21, a media tasa como en el Cardputer, sin NaN ni saturar
+  for (int m = 0; m < espectros::N_SONORIDADES; ++m) {
+    static lyap::Nucleo q; static espectros::Sonoridades<8, 4, 2> so;
+    Ajustes c; c.deFabrica(); aplicar(c, q); cargarAfinacion(q, c.entero(P_AFIN)); q.init(32000.f);
+    so.afin = &q.afin; so.init(32000.f); so.elegir(m); aplicarForma(c, so);
+    float pk = 0; bool nan = false;
+    for (int i = 0; i < 32000 * 6; ++i) {
+      float A, B, M; q.process(A, B, M);
+      if (q.notaA.on) so.nota(q.notaA.hz, q.notaA.vel, 0.25f);
+      if (q.notaB.on) so.nota(q.notaB.hz, q.notaB.vel, 0.25f);
+      if (q.tonos) { so.tono(0, q.tonoA.hz, q.tonoA.amp); so.tono(1, q.tonoB.hz, q.tonoB.amp); }
+      const float y = so.process(M);
+      if (!(y == y)) { nan = true; break; }
+      pk = fmaxf(pk, fabsf(y));
+    }
+    CHECK(!nan && pk < 0.99f, "sonoridad %s: pico %.3f", espectros::NOMBRE_SONORIDAD[m], pk);
+  }
+  // ---- la afinación se oye: en FM, las alturas de Slendro y de Bayati son otras
+  {
+    float alturas[2][64]; int na[2] = {0, 0};
+    const int afs[2] = {1, 11};
+    for (int j = 0; j < 2; ++j) {
+      static lyap::Nucleo q; Ajustes c; c.deFabrica(); c.v[P_AFIN] = (float)afs[j];
+      aplicar(c, q); cargarAfinacion(q, afs[j]); q.init(32000.f);
+      for (int i = 0; i < 32000 * 20 && na[j] < 64; ++i) {
+        float A, B, M; q.process(A, B, M);
+        if (q.notaA.on) alturas[j][na[j]++] = fmodf(1200.f * log2f(q.notaA.hz / q.baseHz) + 12000.f, 1200.f);
+      }
+    }
+    int distintas = 0;
+    for (int i = 0; i < na[1]; ++i) { bool hay = false; for (int k = 0; k < na[0]; ++k) if (fabsf(alturas[1][i] - alturas[0][k]) < 5.f) hay = true; distintas += !hay; }
+    CHECK(na[0] > 10 && na[1] > 10 && distintas > na[1] / 3, "la afinación cambia las alturas: %d de %d", distintas, na[1]);
+    printf("FM: %d notas melódicas en 20 s; con Bayati, %d de %d alturas no existen en Slendro\n", na[1], distintas, na[1]);
+  }
   printf(fallas ? "\n%d FALLAS\n" : "cardputer lyapunov: todo bien\n", fallas);
   return fallas ? 1 : 0;
 }
