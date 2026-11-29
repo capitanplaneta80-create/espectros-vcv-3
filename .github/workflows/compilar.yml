@@ -61,6 +61,7 @@ jobs:
           g++ -O2 -std=c++11 -o build/prueba test/nucleo_test.cpp && build/prueba
           g++ -O2 -std=c++11 -Inucleos -o build/ganglio_test test/ganglio_test.cpp && build/ganglio_test
           g++ -O2 -std=c++11 -Inucleos -o build/rydberg_test test/rydberg_test.cpp && build/rydberg_test
+          g++ -O2 -std=c++11 -Inucleos -Icardputer/ganglio/src -o build/cardputer_test test/cardputer_test.cpp && build/cardputer_test
       - name: Contrato de los núcleos (portabilidad a MetaModule, Daisy y Cardputer)
         continue-on-error: true
         run: |

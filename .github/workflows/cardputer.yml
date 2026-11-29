@@ -1,0 +1,65 @@
+# GANGLIO para Cardputer ADV — compila el firmware con PlatformIO y lo publica como versión descargable
+# Ph.D. Mauricio Vásquez Arias · Profesor titular – Investigador asociado · Escuela de Artes y Humanidades, Universidad EAFIT
+name: Firmware Cardputer (Ganglio)
+
+on:
+  push:
+    branches: [main]
+    paths: ["cardputer/**", "nucleos/**", "test/cardputer_test.cpp", ".github/workflows/cardputer.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cardputer
+  cancel-in-progress: true
+
+jobs:
+  ganglio:
+    name: Ganglio · Cardputer ADV + TERM512 + Unit MIDI
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probar MIDI y parámetros en el computador
+        run: |
+          g++ -std=c++11 -O2 -Wall -fno-exceptions -fno-rtti -Inucleos -Icardputer/ganglio/src test/cardputer_test.cpp -o /tmp/ct && /tmp/ct
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('cardputer/ganglio/platformio.ini') }}
+      - name: PlatformIO
+        run: pip install -q platformio esptool
+      - name: Compilar
+        working-directory: cardputer/ganglio
+        run: pio run
+      - name: Empaquetar (app para Launcher + imagen completa para M5Burner/esptool)
+        working-directory: cardputer/ganglio
+        run: |
+          B=.pio/build/cardputer-adv
+          mkdir -p dist
+          cp $B/firmware.bin dist/ganglio-cardputer.bin
+          BOOT=$(ls ~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin)
+          python -m esptool --chip esp32s3 merge_bin -o dist/ganglio-cardputer-completo.bin \
+            --flash_mode dio --flash_size 8MB \
+            0x0 $B/bootloader.bin 0x8000 $B/partitions.bin 0xe000 $BOOT 0x10000 $B/firmware.bin \
+            || ~/.platformio/penv/bin/python ~/.platformio/packages/tool-esptoolpy/esptool.py --chip esp32s3 merge_bin \
+            -o dist/ganglio-cardputer-completo.bin --flash_mode dio --flash_size 8MB \
+            0x0 $B/bootloader.bin 0x8000 $B/partitions.bin 0xe000 $BOOT 0x10000 $B/firmware.bin
+          ls -l dist
+          pio run -t size | tail -4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ganglio-cardputer
+          path: cardputer/ganglio/dist/*.bin
+      - name: Publicar en la versión «ganglio-cardputer»
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view ganglio-cardputer >/dev/null 2>&1 || gh release create ganglio-cardputer \
+            --title "Ganglio para Cardputer ADV" \
+            --notes "Firmware Ganglio 3.0: pantalla TERM512 (visualización), pantalla nativa (control) y Unit MIDI SAM2695. Se actualiza solo con cada cambio. ganglio-cardputer.bin es para el Launcher; ganglio-cardputer-completo.bin, para M5Burner o esptool en la dirección 0x0."
+          gh release upload ganglio-cardputer cardputer/ganglio/dist/*.bin --clobber
