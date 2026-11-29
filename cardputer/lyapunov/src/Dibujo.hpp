@@ -297,7 +297,7 @@ __attribute__((noinline)) static void vistaDivergencia(Lienzo& g, const Estado& 
 }
 
 // ---------------------------------------------------------------------------- CANTO
-__attribute__((noinline, optimize("O1"))) static void vistaCanto(Lienzo& g, const Estado& e) {
+__attribute__((noinline)) static void vistaCanto(Lienzo& g, const Estado& e) {
   const lyap::Nucleo& n = *e.n;
   const int x0 = 34, x1 = 226, y0 = Y0 + 6, y1 = 224;
   const int ventana = 12000; const float ventanaF = 12000.f;
@@ -309,7 +309,8 @@ __attribute__((noinline, optimize("O1"))) static void vistaCanto(Lienzo& g, cons
   const espectros::Afin& af = n.afin;
   if (af.n > 0 && af.periodo > 1.f) {
     for (int k = -2; k <= 6; ++k) for (int i = -1; i < af.n; ++i) {
-      const float c = k * af.periodo + (i < 0 ? 0.f : af.cents[i]);
+      float c = k * af.periodo;
+      if (i >= 0) c += af.cents[i];
       const float hz = af.raizHz * exp2f(c / 1200.f);
       if (hz < fmin || hz > fmax) continue;
       const int y = yDe(hz);

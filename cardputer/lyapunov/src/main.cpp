@@ -89,7 +89,8 @@ static void tareaAudio(void*) {
     // la afinación se carga aquí (Afin no es atómica) y el tiempo se desliza 80 ms, como en el módulo
     const int k = ajustes.entero(P_AFIN);
     if (k != afinCargada) { cargarAfinacion(nucleo, k); afinCargada = k; }
-    const float tObj = estado.congelado ? 0.f : ajustes.v[P_TIEMPO];
+    float tObj = ajustes.v[P_TIEMPO];
+    if (estado.congelado) tObj = 0.f;
     tiempoEf += (tObj - tiempoEf) * (1.f - expf(-(float)BLOQUE_AUDIO / SR / 0.08f));
     if (fabsf(tiempoEf - tObj) < 1e-3f) tiempoEf = tObj;
     nucleo.tiempo = tiempoEf;
@@ -98,7 +99,7 @@ static void tareaAudio(void*) {
     const uint32_t ahora = millis();
     const float t = ahora / 1000.f;
     int16_t* out = buf[cual];
-    const float vol = ajustes.entero(P_PARLANTE) > 0 ? 1.f : 0.f;
+    const float vol = (float)(ajustes.entero(P_PARLANTE) > 0);
     b.limpiar();
     for (int i = 0; i < BLOQUE_AUDIO; ++i) {
       float a, bb, m; nucleo.process(a, bb, m);
@@ -107,7 +108,7 @@ static void tareaAudio(void*) {
       if (nucleo.notaB.on) { estado.nota(1, nucleo.notaB.hz, nucleo.notaB.vel, ahora); salida.nota(nucleo.notaB.hz, nucleo.notaB.vel, t, b, 1); }
       if (nucleo.horizonte) { estado.horizonteT = ahora; horizonteNuevo = true; }
       float s = m * vol;
-      s = s > 1.f ? 1.f : (s < -1.f ? -1.f : s);
+      s = fminf(1.f, fmaxf(-1.f, s));
       out[i] = (int16_t)(s * 32000.f);
     }
     const float uso = (micros() - t0) / (1e6f * BLOQUE_AUDIO / SR);
