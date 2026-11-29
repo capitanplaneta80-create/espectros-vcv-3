@@ -34,6 +34,7 @@ struct Estado {
   uint32_t nNotas = 0, vuelcos = 0;
   float cpu = 0.f;
   int voces = 8;
+  uint32_t cortes = 0;   // veces que el búfer del parlante se vació
   bool ayuda = false, prueba = false, congelado = false;
   int pinesTX = 1, pinesRX = 2;
 
@@ -88,10 +89,10 @@ __attribute__((noinline)) static void dibujarControl(Lienzo& g, const Estado& e)
   g.setFont(&fonts::Font0);
   int x = 4;
   for (int k = 0; k < N_GRUPOS; ++k) {
-    const int w = anchoTexto(g, NOMBRE_GRUPO[k]) + 8;
-    if (k == e.grupo) { g.fillRoundRect(x - 1, 2, w, 12, 3, C(C_OCRE)); texto(g, NOMBRE_GRUPO[k], x + 3, 4, fondo); }
-    else texto(g, NOMBRE_GRUPO[k], x + 3, 4, C(C_GRIS));
-    x += w + 2;
+    const int w = anchoTexto(g, NOMBRE_GRUPO[k]) + 4;
+    if (k == e.grupo) { g.fillRoundRect(x - 1, 2, w, 12, 3, C(C_OCRE)); texto(g, NOMBRE_GRUPO[k], x + 1, 4, fondo); }
+    else texto(g, NOMBRE_GRUPO[k], x + 1, 4, C(C_GRIS));
+    x += w + 1;
   }
   const bool sal = e.ahora - e.midiSalT < 120, ent = e.ahora - e.midiEntT < 120;
   g.fillCircle(222, 8, 3, sal ? C(C_OCRE) : C(C_GRIS_OSC));
@@ -207,7 +208,9 @@ __attribute__((noinline)) static void columnaDerecha(Lienzo& g, const Estado& e)
     char af[16]; snprintf(af, sizeof af, "%s", AFINACIONES[a.entero(P_AFIN)].nombre);
     texto(g, af, x, y + 2, I_GRIS); y += 11;
   }
-  snprintf(s, sizeof s, "cpu %d%% · %d v", (int)(e.cpu * 100 + 0.5f), e.voces); texto(g, s, x, y + 2, e.cpu > 0.8f ? I_ROJO : I_GRIS); y += 14;
+  if (e.cortes) snprintf(s, sizeof s, "cpu %d%% · %d v · %u!", (int)(e.cpu * 100 + 0.5f), e.voces, (unsigned)e.cortes);
+  else snprintf(s, sizeof s, "cpu %d%% · %d v", (int)(e.cpu * 100 + 0.5f), e.voces);
+  texto(g, s, x, y + 2, (e.cpu > 0.8f || e.cortes) ? I_ROJO : I_GRIS); y += 14;
   const bool sal = e.ahora - e.midiSalT < 120, ent = e.ahora - e.midiEntT < 120;
   g.fillCircle(x + 3, y + 4, 3, sal ? I_OCRE : I_GRIS_OSC); texto(g, "OUT", x + 9, y + 1, I_GRIS);
   g.fillCircle(x + 39, y + 4, 3, ent ? I_TEAL : I_GRIS_OSC); texto(g, "IN", x + 45, y + 1, I_GRIS);

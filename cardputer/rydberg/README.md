@@ -91,3 +91,12 @@ cardputer/rydberg/src/main.cpp       adaptador: teclado, audio a 32 kHz (núcleo
 2. Si sigue sin imagen, revisa que el kit TERM512 esté bien encajado y prueba **PROBAR PANTALLA** (grupo PANTALLA, ENTER): deben salir barras de color.
 
 **CONTROLADOR** y **VELOCIDAD SPI** solo cambian al oprimir **ENTER** sobre ellos; entonces el Cardputer se reinicia con el cambio. Si las flechas los mueven sin querer, al apagar vuelven a lo que funcionaba.
+
+## Volumen (pestaña VOL)
+
+La última pestaña del menú superior es **VOL**. Llega con TAB, o con fn + TAB desde la primera pestaña.
+
+- **VOLUMEN** (0–200 %): el volumen de salida del Cardputer. Se aplica en digital, antes del parlante, y pasa por un limitador con anticipación que nunca deja la señal por encima del 90 % de la escala. Por encima de 100 % suena más fuerte, pero no satura ni produce clics.
+- **PARLANTE** (sí/no): en NO, el Cardputer queda mudo y solo sale MIDI.
+
+El volumen interno del parlante queda fijo en ganancia 1. Antes, el ajuste PARLANTE lo ponía en 5,5× y recortaba la señal en seco: esa era la saturación.

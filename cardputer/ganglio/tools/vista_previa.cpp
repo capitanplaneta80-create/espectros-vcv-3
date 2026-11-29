@@ -53,6 +53,7 @@ int main(int argc, char** argv) {
   }
   e.prueba = true; dibujarVisual(ext, e); snprintf(ruta, sizeof ruta, "%s/term512_prueba", dir); guardar(ext, ruta, 2); e.prueba = false;
   struct { int g, s; const char* nom; bool aviso; } casos[] = {
+    {G_VOL, 0, "ctl_volumen", false}, {G_VOL, 1, "ctl_parlante", false},
     {G_RED, 0, "ctl_temperamento", false}, {G_SONIDO, 0, "ctl_tonica", false}, {G_CAPAS, 4, "ctl_plasticidad", false},
     {G_MIDI, 0, "ctl_salida_midi", false}, {G_MIDI, 3, "ctl_instrumento", false}, {G_RED, 1, "ctl_aviso", true}};
   for (auto& c : casos) {

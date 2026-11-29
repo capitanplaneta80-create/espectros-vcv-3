@@ -18,8 +18,8 @@ using espectros::AFINACIONES;
 using espectros::N_AFINACIONES;
 
 // ============================================================================ parámetros
-enum Grupo : uint8_t { G_VIAJE = 0, G_SONIDO, G_MIDI, G_PANTALLA, N_GRUPOS };
-static const char* const NOMBRE_GRUPO[N_GRUPOS] = {"VIAJE", "SONIDO", "MIDI", "PANTALLA"};
+enum Grupo : uint8_t { G_VIAJE = 0, G_SONIDO, G_MIDI, G_PANTALLA, G_VOL, N_GRUPOS };
+static const char* const NOMBRE_GRUPO[N_GRUPOS] = {"VIAJE", "SONIDO", "MIDI", "PANTALLA", "VOL"};
 
 enum Tipo : uint8_t { T_NUM, T_LISTA, T_BOOL, T_ACCION };
 
@@ -27,11 +27,13 @@ enum Param : uint8_t {
   // VIAJE
   P_MODO, P_BETA, P_ARMON, P_INERCIA, P_FUENTES, P_VIAJE, P_TIEMPO,
   // SONIDO
-  P_BASE, P_AFIN, P_ATRACCION, P_DECAY, P_DRONES, P_OTRA, P_NIVEL, P_PARLANTE,
+  P_BASE, P_AFIN, P_ATRACCION, P_DECAY, P_DRONES, P_OTRA, P_NIVEL,
   // MIDI
   P_MSAL, P_MCANAL, P_MBEND, P_MINSTR, P_MDUR, P_MRELOJ, P_MENT, P_MPINES, P_MPRUEBA,
   // PANTALLA
   P_VISTA, P_CTRL, P_INV, P_MHZ, P_LUZ, P_PRUEBA,
+  // VOL
+  P_VOLUMEN, P_PARLANTE,
   N_PARAMS
 };
 
@@ -74,7 +76,6 @@ static const Def DEFS[N_PARAMS] = {
   {G_SONIDO, T_NUM, "DRONES", 0, 1, 0.05f, 0.6f, false},
   {G_SONIDO, T_NUM, "EN OTRA PARTE", 0, 1, 0.05f, 0.6f, false},
   {G_SONIDO, T_NUM, "NIVEL", 0, 1.5f, 0.05f, 1, false},
-  {G_SONIDO, T_NUM, "PARLANTE", 0, 10, 1, 6, false},
 
   {G_MIDI, T_LISTA, "SALIDA MIDI", 0, N_SM - 1, 1, SM_FUENTES, false},
   {G_MIDI, T_NUM, "CANAL", 1, 16, 1, 1, false},
@@ -92,6 +93,9 @@ static const Def DEFS[N_PARAMS] = {
   {G_PANTALLA, T_LISTA, "VELOCIDAD SPI", 0, 2, 1, 0, true},
   {G_PANTALLA, T_NUM, "LUZ", 1, 10, 1, 7, false},
   {G_PANTALLA, T_ACCION, "PROBAR PANTALLA", 0, 0, 0, 0, false},
+
+  {G_VOL, T_NUM, "VOLUMEN", 0, 2, 0.05f, 1.8f, false},                    // digital, con limitador: no satura (MINKOWSKI es más suave)
+  {G_VOL, T_BOOL, "PARLANTE", 0, 1, 1, 1, false},
 };
 
 struct Ajustes {
@@ -204,7 +208,8 @@ static inline void textoValor(const Ajustes& a, Param p, char* val, int tv, char
     case P_DRONES: snprintf(val, tv, "%d %%", (int)roundf(x * 100)); snprintf(desc, td, "el tono continuo de cada reloj"); break;
     case P_OTRA: snprintf(val, tv, "%d %%", (int)roundf(x * 100)); snprintf(desc, td, "ruido: lo ocurrido que aún no llega"); break;
     case P_NIVEL: snprintf(val, tv, "%d %%", (int)roundf(x * 100)); snprintf(desc, td, "volumen del núcleo"); break;
-    case P_PARLANTE: snprintf(val, tv, "%d", a.entero(p)); snprintf(desc, td, a.entero(p) == 0 ? "mudo: solo MIDI" : "volumen del Cardputer"); break;
+    case P_VOLUMEN: snprintf(val, tv, "%d %%", (int)roundf(x * 100)); snprintf(desc, td, x > 1.01f ? "más fuerte: el limitador lo cuida" : "salida del Cardputer, sin saturar"); break;
+    case P_PARLANTE: snprintf(val, tv, "%s", a.si(p) ? "SÍ" : "NO"); snprintf(desc, td, a.si(p) ? "suena el Cardputer" : "mudo: solo MIDI"); break;
     case P_MSAL: snprintf(val, tv, "%s", NOMBRE_SM[a.entero(p)]); snprintf(desc, td, "%s", DESC_SM[a.entero(p)]); break;
     case P_MCANAL: {
       const int c = a.entero(p), m = a.entero(P_MSAL);

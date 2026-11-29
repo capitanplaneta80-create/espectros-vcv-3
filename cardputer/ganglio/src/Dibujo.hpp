@@ -103,9 +103,9 @@ static inline void dibujarControl(Lienzo& g, const Estado& e) {
   g.setFont(&fonts::Font0);
   int x = 4;
   for (int k = 0; k < N_GRUPOS; ++k) {
-    const int w = anchoTexto(g, NOMBRE_GRUPO[k]) + 8;
-    if (k == e.grupo) { g.fillRoundRect(x - 1, 2, w, 12, 3, C(C_OCRE)); texto(g, NOMBRE_GRUPO[k], x + 3, 4, fondo); }
-    else texto(g, NOMBRE_GRUPO[k], x + 3, 4, C(C_GRIS));
+    const int w = anchoTexto(g, NOMBRE_GRUPO[k]) + 4;
+    if (k == e.grupo) { g.fillRoundRect(x - 1, 2, w, 12, 3, C(C_OCRE)); texto(g, NOMBRE_GRUPO[k], x + 1, 4, fondo); }
+    else texto(g, NOMBRE_GRUPO[k], x + 1, 4, C(C_GRIS));
     x += w + 1;
   }
   // actividad MIDI: salida y entrada

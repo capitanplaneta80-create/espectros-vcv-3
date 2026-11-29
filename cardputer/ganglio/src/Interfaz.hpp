@@ -19,8 +19,8 @@ using namespace comun;
 using ganglio::N;
 
 // ============================================================================ parámetros
-enum Grupo : uint8_t { G_RED = 0, G_SONIDO, G_CAPAS, G_MIDI, G_PANTALLA, N_GRUPOS };
-static const char* const NOMBRE_GRUPO[N_GRUPOS] = {"RED", "SONIDO", "CAPAS", "MIDI", "PANTALLA"};
+enum Grupo : uint8_t { G_RED = 0, G_SONIDO, G_CAPAS, G_MIDI, G_PANTALLA, G_VOL, N_GRUPOS };
+static const char* const NOMBRE_GRUPO[N_GRUPOS] = {"RED", "SONIDO", "CAPAS", "MIDI", "PANTALLA", "VOL"};
 
 enum Tipo : uint8_t { T_NUM, T_LISTA, T_BOOL, T_ACCION };
 
@@ -28,13 +28,15 @@ enum Param : uint8_t {
   // RED
   P_TEMP, P_METAB, P_INTENS, P_RUIDO, P_CONGELAR,
   // SONIDO
-  P_TONICA, P_ACORDE, P_FILTRO, P_TIMBRE, P_BORDON, P_CANTA, P_NIVEL, P_PARLANTE,
+  P_TONICA, P_ACORDE, P_FILTRO, P_TIMBRE, P_BORDON, P_CANTA, P_NIVEL,
   // CAPAS
   P_UMBRAL, P_MEZCLA, P_SENSIB, P_ESCUCHA, P_PLAST,
   // MIDI
   P_MSAL, P_MCANAL, P_MBEND, P_MINSTR, P_MENT, P_MPINES, P_MPRUEBA,
   // PANTALLA
   P_VISTA, P_CTRL, P_INV, P_MHZ, P_LUZ, P_PRUEBA,
+  // VOL
+  P_VOLUMEN, P_PARLANTE,
   N_PARAMS
 };
 
@@ -68,7 +70,6 @@ static const Def DEFS[N_PARAMS] = {
   {G_SONIDO, T_BOOL, "BORDÓN", 0, 1, 1, 1, false},
   {G_SONIDO, T_BOOL, "CANTA", 0, 1, 1, 1, false},
   {G_SONIDO, T_NUM, "NIVEL", 0, 1.5f, 0.05f, 1, false},
-  {G_SONIDO, T_NUM, "PARLANTE", 0, 10, 1, 6, false},
 
   {G_CAPAS, T_NUM, "UMBRAL", 0.5f, 0.9f, 0.02f, 0.6f, false},
   {G_CAPAS, T_NUM, "LECTURA", 0, 1, 0.05f, 0, false},
@@ -90,6 +91,9 @@ static const Def DEFS[N_PARAMS] = {
   {G_PANTALLA, T_LISTA, "VELOCIDAD SPI", 0, 2, 1, 0, true},
   {G_PANTALLA, T_NUM, "LUZ", 1, 10, 1, 7, false},
   {G_PANTALLA, T_ACCION, "PROBAR PANTALLA", 0, 0, 0, 0, false},
+
+  {G_VOL, T_NUM, "VOLUMEN", 0, 2, 0.05f, 1, false},                       // digital, con limitador: no satura
+  {G_VOL, T_BOOL, "PARLANTE", 0, 1, 1, 1, false},
 };
 
 // canales de la salida de 8 canales: uno por neurona, desde la base, saltando el 10
@@ -181,7 +185,8 @@ static inline void textoValor(const Ajustes& a, Param p, char* val, int tv, char
     case P_BORDON: snprintf(val, tv, "%s", a.si(p) ? "SUENA" : "CALLADO"); break;
     case P_CANTA: snprintf(val, tv, "%s", a.si(p) ? "SÍ" : "NO"); snprintf(desc, td, "la voz interna lo toca"); break;
     case P_NIVEL: snprintf(val, tv, "%d %%", (int)roundf(x * 100)); snprintf(desc, td, "volumen del núcleo"); break;
-    case P_PARLANTE: snprintf(val, tv, "%d", a.entero(p)); snprintf(desc, td, a.entero(p) == 0 ? "mudo: solo MIDI" : "volumen del Cardputer"); break;
+    case P_VOLUMEN: snprintf(val, tv, "%d %%", (int)roundf(x * 100)); snprintf(desc, td, x > 1.01f ? "más fuerte: el limitador lo cuida" : "salida del Cardputer, sin saturar"); break;
+    case P_PARLANTE: snprintf(val, tv, "%s", a.si(p) ? "SÍ" : "NO"); snprintf(desc, td, a.si(p) ? "suena el Cardputer" : "mudo: solo MIDI"); break;
     case P_UMBRAL: snprintf(val, tv, "%d %%", (int)roundf(x * 100)); snprintf(desc, td, "aquí empieza a cantar"); break;
     case P_MEZCLA: snprintf(val, tv, "%d %%", (int)roundf(x * 100)); snprintf(desc, td, x < 0.01f ? "una neurona, un parámetro" : "combinaciones de las 8"); break;
     case P_SENSIB: snprintf(val, tv, "%d %%", (int)roundf(x * 100)); snprintf(desc, td, "nivel, brillo y ataques"); break;

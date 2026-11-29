@@ -105,7 +105,7 @@ class Nucleo {
   void tocar(float hz, float vel) { tocarReq_ = true; tocarHz_ = hz; tocarVel_ = vel; }
 
   void init(float sr) {
-    sr_ = sr;
+    sr_ = sr; pasoAtaque_ = 1.f / (0.002f * sr);
     ctrl_ = (int)(sr / 1000.f); if (ctrl_ < 1) ctrl_ = 1;
     for (int i = 0; i <= TAB; ++i) tab_[i] = sinf(TWO_PI_F * i / TAB);
     salI_.init(sr); salD_.init(sr);
@@ -135,8 +135,9 @@ class Nucleo {
       if (p.env < 1e-4f) continue;
       p.ph += p.f / sr_; if (p.ph >= 1) p.ph -= 1;
       p.pm += p.f * p.razon / sr_; if (p.pm >= 1) p.pm -= 1;
+      if (p.ata < 1.f) { p.ata += pasoAtaque_; if (p.ata > 1.f) p.ata = 1.f; }   // 2 ms de ataque: sin escalón al empezar
       const float m = senT(p.pm) * p.idx * p.env * (1.0f / TWO_PI_F);
-      const float s = p.amp * p.env * senT(p.ph + m);
+      const float s = p.amp * p.env * p.ata * senT(p.ph + m);
       sI += s * p.gI; sD += s * p.gD;
       p.env *= p.dec;
     }
@@ -164,10 +165,10 @@ class Nucleo {
   }
 
  private:
-  struct Pulso { float ph = 0, pm = 0, f = 220, razon = 1, idx = 2.5f, env = 0, dec = 0.9999f, amp = 0.3f, gI = 0.7f, gD = 0.7f; };
+  struct Pulso { float ph = 0, pm = 0, f = 220, razon = 1, idx = 2.5f, env = 0, dec = 0.9999f, amp = 0.3f, gI = 0.7f, gD = 0.7f, ata = 1.f; };
   float tab_[TAB + 1];
   Salida salI_, salD_;
-  float sr_ = 48000;
+  float sr_ = 48000, pasoAtaque_ = 0.01f;
   int ctrl_ = 48, cnt_ = 0, sigV_ = 0;
   int ultFuentes_ = -1, ultModo_ = -1;
   float ultAfinFirma_ = -1.f;
@@ -196,7 +197,7 @@ class Nucleo {
     densidad_ += 1.f;
     const float N = (densidad_ / 2.f) * decSeg / 3.f;
     float norma = 1.f; if (N > 1.f) norma = 1.f / sqrtf(N);
-    p.f = hz; p.amp = amp * norma; p.env = 1.f; p.razon = razon; p.idx = idx;
+    p.f = hz; p.amp = amp * norma; p.env = 1.f; p.ata = 0.f; p.razon = razon; p.idx = idx;
     p.dec = expf(-1.0f / (decSeg * sr_));
     const float pan = panDe(r); p.gI = 1.f - pan; p.gD = pan;
     anotar(hz, vel, fuente);

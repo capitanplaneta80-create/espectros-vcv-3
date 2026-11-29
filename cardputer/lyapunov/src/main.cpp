@@ -16,6 +16,7 @@
 #include <Preferences.h>
 #include <driver/gpio.h>
 #include "Term512.hpp"
+#include "SalidaParlante.hpp"
 #include "Interfaz.hpp"
 #include "Dibujo.hpp"
 
@@ -32,6 +33,7 @@ static espectros::Biquad pasoAltoParlante;        // el parlante del Cardputer n
 static Ajustes ajustes;
 static Estado estado;
 static Preferences prefs;
+static SalidaParlante parlante;   // volumen digital + limitador: el parlante del Cardputer queda en ganancia 1
 
 static Term512 term;
 static Lienzo lienzoExt(&term.dispositivo);
@@ -74,6 +76,8 @@ static void iniciarUart() {
 static void tareaAudio(void*) {
   static int16_t buf[N_BUF][BLOQUE_AUDIO];
   int cual = 0, afinCargada = -1, ajusteVoces = 0;
+  bool enMarcha = false;
+  uint32_t cortesAntes = 0;
   float tiempoEf = 1.f;
   Bytes b;
   for (;;) {
@@ -104,7 +108,6 @@ static void tareaAudio(void*) {
     const uint32_t ahora = millis();
     const float t = ahora / 1000.f;
     int16_t* out = buf[cual];
-    const float vol = 0.8f * (float)(ajustes.entero(P_PARLANTE) > 0);
     b.limpiar();
     for (int i = 0; i < BLOQUE_AUDIO; ++i) {
       float a, bb, m; nucleo.process(a, bb, m);
@@ -113,9 +116,7 @@ static void tareaAudio(void*) {
       if (nucleo.notaB.on) { estado.nota(1, nucleo.notaB.hz, nucleo.notaB.vel, ahora); sonoridad.nota(nucleo.notaB.hz, nucleo.notaB.vel, 0.25f); if (b.n < 200) salida.nota(nucleo.notaB.hz, nucleo.notaB.vel, t, b, 1); }
       if (nucleo.tonos) { sonoridad.tono(0, nucleo.tonoA.hz, nucleo.tonoA.amp); sonoridad.tono(1, nucleo.tonoB.hz, nucleo.tonoB.amp); }
       if (nucleo.horizonte) { estado.horizonteT = ahora; horizonteNuevo = true; }
-      float s = pasoAltoParlante.process(sonoridad.process(m)) * vol;
-      s = fminf(0.95f, fmaxf(-0.95f, s));
-      out[i] = (int16_t)(s * 32000.f);
+      out[i] = parlante(pasoAltoParlante.process(sonoridad.process(m)));
     }
     const float uso = (micros() - t0) / (1e6f * BLOQUE_AUDIO / SR);
     estado.cpu += (uso - estado.cpu) * 0.05f;
@@ -123,12 +124,20 @@ static void tareaAudio(void*) {
     if (++ajusteVoces >= 60) {
       ajusteVoces = 0;
       if (estado.cpu > 0.8f && sonoridad.maxVoces > 2) --sonoridad.maxVoces;
-      else if (estado.cpu < 0.55f && sonoridad.maxVoces < 8) ++sonoridad.maxVoces;
+      else if (estado.cpu < 0.5f && sonoridad.maxVoces < 8 && estado.cortes == cortesAntes) ++sonoridad.maxVoces;
+      cortesAntes = estado.cortes;
       estado.voces = sonoridad.maxVoces;
     }
     salida.tick(t, b);
     enviar(b);
 
+    // si el parlante ya no tiene nada en cola, el búfer se vació: eso es un clic. Se cuenta y se quitan voces ya
+    if (enMarcha && M5Cardputer.Speaker.isPlaying(0) == 0) {
+      ++estado.cortes;
+      if (sonoridad.maxVoces > 2) --sonoridad.maxVoces;
+      estado.voces = sonoridad.maxVoces; ajusteVoces = 0;
+    }
+    enMarcha = true;
     while (M5Cardputer.Speaker.isPlaying(0) >= 2) vTaskDelay(1);
     M5Cardputer.Speaker.playRaw(out, BLOQUE_AUDIO, SR, false, 1, 0, false);
     cual = (cual + 1) % N_BUF;
@@ -177,7 +186,8 @@ static void alCambiar(Param p) {
   aplicar(ajustes, nucleo);
   aplicarForma(ajustes, sonoridad);
   switch (p) {
-    case P_PARLANTE: M5Cardputer.Speaker.setVolume((uint8_t)(ajustes.entero(P_PARLANTE) * 25)); break;
+    case P_PARLANTE: parlante.silencio(!ajustes.si(P_PARLANTE)); break;
+    case P_VOLUMEN: parlante.volumen(ajustes.v[P_VOLUMEN]); break;
     case P_LUZ: M5Cardputer.Display.setBrightness((uint8_t)(ajustes.entero(P_LUZ) * 25)); break;
     case P_INV: if (extLista) term.invertir(ajustes.si(P_INV)); break;
     case P_MSAL: case P_MCANAL: case P_MBEND: case P_MINSTR: case P_MDUR: ordenar(O_PREPARAR_MIDI); break;
@@ -353,7 +363,8 @@ void setup() {
   sc.task_pinned_core = 0;
   M5Cardputer.Speaker.config(sc);
   M5Cardputer.Speaker.begin();
-  M5Cardputer.Speaker.setVolume((uint8_t)(ajustes.entero(P_PARLANTE) * 25));
+  M5Cardputer.Speaker.setVolume(VOLUMEN_UNIDAD);
+  parlante.init((float)SR); parlante.volumen(ajustes.v[P_VOLUMEN]); parlante.silencio(!ajustes.si(P_PARLANTE));
 
   candadoMidi = xSemaphoreCreateMutex();
   ordenes = xQueueCreate(16, sizeof(Cmd));

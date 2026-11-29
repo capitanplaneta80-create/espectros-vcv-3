@@ -66,6 +66,7 @@ jobs:
           g++ -O2 -std=c++11 -Inucleos -Icardputer/comun -Icardputer/lyapunov/src -o build/cardputer_lyapunov_test test/cardputer_lyapunov_test.cpp && build/cardputer_lyapunov_test
           g++ -O2 -std=c++11 -Inucleos -o build/minkowski_test test/minkowski_test.cpp && build/minkowski_test
           g++ -O2 -std=c++11 -Inucleos -Icardputer/comun -Icardputer/minkowski/src -o build/cardputer_minkowski_test test/cardputer_minkowski_test.cpp && build/cardputer_minkowski_test
+          g++ -O2 -std=c++11 -Inucleos -Icardputer/comun -o build/cardputer_salida_test test/cardputer_salida_test.cpp && build/cardputer_salida_test
       - name: Contrato de los núcleos (portabilidad a MetaModule, Daisy y Cardputer)
         continue-on-error: true
         run: |

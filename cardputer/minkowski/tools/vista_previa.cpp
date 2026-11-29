@@ -53,6 +53,7 @@ int main(int argc, char** argv) {
   static const char* const NV[3] = {"CONOS", "ANILLO", "RELOJES"};
   for (int v = 0; v < N_VISTAS; ++v) { a.v[P_VISTA] = v; dibujarVisual(ext, e); snprintf(ruta, sizeof ruta, "%s/term512_%d_%s", dir, v, NV[v]); guardar(ext, ruta, 2); }
   struct { int g, s; const char* nom; bool aviso; } casos[] = {
+    {G_VOL, 0, "ctl_volumen", false}, {G_VOL, 1, "ctl_parlante", false},
     {G_VIAJE, 1, "ctl_velocidad", false}, {G_VIAJE, 0, "ctl_modo", false}, {G_SONIDO, 1, "ctl_afinacion", false},
     {G_MIDI, 0, "ctl_salida", false}, {G_MIDI, 1, "ctl_canal", false}, {G_SONIDO, 5, "ctl_otra", false}, {G_VIAJE, 1, "ctl_aviso", true}};
   for (auto& c : casos) {

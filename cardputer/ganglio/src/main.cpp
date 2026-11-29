@@ -14,6 +14,7 @@
 #include <Preferences.h>
 #include <driver/gpio.h>
 #include "Term512.hpp"
+#include "SalidaParlante.hpp"
 #include "Interfaz.hpp"
 #include "Dibujo.hpp"
 
@@ -31,6 +32,7 @@ static ganglio::Nucleo nucleo;
 static Ajustes ajustes;
 static Estado estado;
 static Preferences prefs;
+static SalidaParlante parlante;   // volumen digital + limitador: el parlante del Cardputer queda en ganancia 1
 
 // TERM512
 static Term512 term;
@@ -112,12 +114,9 @@ static void tareaAudio(void*) {
     // un búfer
     const uint32_t t0 = micros();
     int16_t* out = buf[cual];
-    const float vol = ajustes.entero(P_PARLANTE) > 0 ? 1.f : 0.f;
     for (int k = 0; k < BLOQUE_AUDIO; ++k) {
       float l, r; nucleo.process(l, r);
-      float m = 0.5f * (l + r) * vol;
-      m = m > 1.f ? 1.f : (m < -1.f ? -1.f : m);
-      out[k] = (int16_t)(m * 32000.f);
+      out[k] = parlante(0.5f * (l + r));
     }
     const float uso = (micros() - t0) / (1e6f * BLOQUE_AUDIO / SR);
     estado.cpu += (uso - estado.cpu) * 0.05f;
@@ -199,7 +198,8 @@ static Param elegido() { return listaGrupo[estado.sel]; }
 static void alCambiar(Param p) {
   aplicar(ajustes, nucleo);
   switch (p) {
-    case P_PARLANTE: M5Cardputer.Speaker.setVolume((uint8_t)(ajustes.entero(P_PARLANTE) * 25)); break;
+    case P_PARLANTE: parlante.silencio(!ajustes.si(P_PARLANTE)); break;
+    case P_VOLUMEN: parlante.volumen(ajustes.v[P_VOLUMEN]); break;
     case P_LUZ: M5Cardputer.Display.setBrightness((uint8_t)(ajustes.entero(P_LUZ) * 25)); break;
     case P_INV: aplicarInversion(); break;
     case P_MSAL: case P_MCANAL: case P_MBEND: case P_MINSTR: ordenar(O_PREPARAR_MIDI); break;
@@ -385,7 +385,8 @@ void setup() {
   sc.task_pinned_core = 0;
   M5Cardputer.Speaker.config(sc);
   M5Cardputer.Speaker.begin();
-  M5Cardputer.Speaker.setVolume((uint8_t)(ajustes.entero(P_PARLANTE) * 25));
+  M5Cardputer.Speaker.setVolume(VOLUMEN_UNIDAD);
+  parlante.init((float)SR); parlante.volumen(ajustes.v[P_VOLUMEN]); parlante.silencio(!ajustes.si(P_PARLANTE));
 
   // MIDI
   candadoMidi = xSemaphoreCreateMutex();
