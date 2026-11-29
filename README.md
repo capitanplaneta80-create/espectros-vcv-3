@@ -279,6 +279,11 @@ Cada átomo se excita y cae en cascada por sus niveles, E_n = −R/n². Cada sal
 - Pruebas de los núcleos en `test/`. Ninguna configuración satura ni produce valores inválidos.
 - Licencia: GPL-3.0-or-later. Es la que exige la biblioteca de VCV para plugins de código abierto. Puede cambiarse si se prefiere otra distribución.
 
-## GANGLIO en el Cardputer ADV
+## ESPECTROS en el Cardputer ADV
 
-`cardputer/ganglio/` es el firmware de GANGLIO para el M5Stack Cardputer ADV, con el mismo núcleo de este módulo. Usa la pantalla TERM512 para la visualización, la pantalla nativa para el control y la Unit MIDI SAM2695 para enviar el canto con microtonos reales (un canal por neurona) y recibir MIDI. Lo compila `.github/workflows/cardputer.yml` y la descarga queda en la versión **ganglio-cardputer**. La guía está en [cardputer/ganglio/README.md](cardputer/ganglio/README.md).
+`cardputer/` reúne los firmwares para el M5Stack Cardputer ADV, con los mismos núcleos de estos módulos. Usan la pantalla TERM512 para la visualización, la pantalla nativa para el control y la Unit MIDI SAM2695 para enviar notas con microtonos reales y recibir MIDI. `.github/workflows/cardputer.yml` los compila y deja cada `.bin` en su versión descargable:
+
+- **[GANGLIO](cardputer/ganglio/README.md)**, en la versión **ganglio-cardputer**
+- **[RYDBERG](cardputer/rydberg/README.md)**, en la versión **rydberg-cardputer**
+
+Lo que comparten (MIDI, texto con tildes, TERM512) está en `cardputer/comun/`.

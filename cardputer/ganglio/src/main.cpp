@@ -13,12 +13,7 @@
 #include <M5Cardputer.h>
 #include <Preferences.h>
 #include <driver/gpio.h>
-#if __has_include(<lgfx/v1/panel/Panel_ILI9341.hpp>)
-#include <lgfx/v1/panel/Panel_ILI9341.hpp>   // LovyanGFX completo (vista previa en el computador)
-#else
-#include "Panel_ILI9341.hpp"                 // M5GFX no lo trae: copia de LovyanGFX (vía AREA512)
-#endif
-#include <lgfx/v1/panel/Panel_ST7789.hpp>
+#include "Term512.hpp"
 #include "Interfaz.hpp"
 #include "Dibujo.hpp"
 
@@ -30,8 +25,6 @@ static const int BLOQUE_AUDIO = 256;         // muestras por búfer del parlante
 static const int N_BUF = 3;
 static const uint32_t BAUD_MIDI = 31250;
 
-// TERM512: cableado de la guía de Prokuon/term512 (bus SPI2, compartido con la SD)
-static const int TFT_SCLK = 40, TFT_MOSI = 14, TFT_MISO = 39, TFT_DC = 6, TFT_CS = 5, TFT_RST = 3, SD_CS = 12;
 
 // ----------------------------------------------------------------------------- estado global
 static ganglio::Nucleo nucleo;
@@ -40,11 +33,8 @@ static Estado estado;
 static Preferences prefs;
 
 // TERM512
-static lgfx::Bus_SPI busExt;
-static lgfx::Panel_ILI9341 panelILI;
-static lgfx::Panel_ST7789 panelST;
-static lgfx::LGFX_Device ext;
-static Lienzo lienzoExt(&ext);
+static Term512 term;
+static Lienzo lienzoExt(&term.dispositivo);
 static bool extLista = false;
 // pantalla nativa
 static Lienzo lienzoCtl(&M5Cardputer.Display);
@@ -168,42 +158,13 @@ static bool cargarCerebro() {
 
 // ----------------------------------------------------------------------------- TERM512
 static void iniciarTerm512() {
-  // la SD comparte el bus: se deselecciona antes de hablar con la pantalla
-  pinMode(SD_CS, OUTPUT); digitalWrite(SD_CS, HIGH);
-
-  auto bc = busExt.config();
-  bc.spi_host = SPI2_HOST;
-  bc.spi_mode = 0;
-  bc.freq_write = VALOR_MHZ[ajustes.entero(P_MHZ) % 3];
-  bc.freq_read = 8000000;
-  bc.pin_sclk = TFT_SCLK; bc.pin_mosi = TFT_MOSI; bc.pin_miso = TFT_MISO; bc.pin_dc = TFT_DC;
-  bc.spi_3wire = false; bc.use_lock = true; bc.dma_channel = SPI_DMA_CH_AUTO;
-  busExt.config(bc);
-
-  const bool st = ajustes.entero(P_CTRL) == 1;
-  lgfx::Panel_Device* panel = st ? (lgfx::Panel_Device*)&panelST : (lgfx::Panel_Device*)&panelILI;
-  panel->setBus(&busExt);
-  auto pc = panel->config();
-  pc.pin_cs = TFT_CS; pc.pin_rst = TFT_RST; pc.pin_busy = -1;
-  pc.memory_width = 240; pc.memory_height = 320; pc.panel_width = 240; pc.panel_height = 320;
-  pc.offset_x = 0; pc.offset_y = 0;
-  pc.offset_rotation = st ? 0 : 2;    // igual que AREA512 para la ILI9341
-  pc.readable = false; pc.rgb_order = false; pc.dlen_16bit = false;
-  pc.invert = st;                      // la ST7789 suele venir invertida; INVERTIR se aplica encima
-  pc.bus_shared = true;
-  panel->config(pc);
-  ext.setPanel(panel);
-  ext.init();
-  ext.setRotation(1);                  // 320×240 apaisada, como la usa la carcasa
-  ext.invertDisplay(ajustes.si(P_INV));
-  ext.fillScreen(TFT_BLACK);
-
+  term.iniciar(ajustes.entero(P_CTRL) == 1, ajustes.si(P_INV), VALOR_MHZ[ajustes.entero(P_MHZ) % 3]);
   lienzoExt.setColorDepth(8);
   extLista = lienzoExt.createSprite(VX, VY) != nullptr;
   if (extLista) { lienzoExt.createPalette(); prepararPaleta(lienzoExt); }
 }
 
-static void aplicarInversion() { if (extLista) ext.invertDisplay(ajustes.si(P_INV)); }   // relativa a la de config
+static void aplicarInversion() { if (extLista) term.invertir(ajustes.si(P_INV)); }
 
 // ----------------------------------------------------------------------------- interfaz
 static Param listaGrupo[N_PARAMS];
