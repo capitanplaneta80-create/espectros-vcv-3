@@ -66,6 +66,60 @@ static inline void prepararCanal(Bytes& o, uint8_t c, int rango, int programa) {
 enum SalidaMidi : uint8_t { MS_NO = 0, MS_UNICO, MS_OCHO, MS_SEMI, N_MS };
 static const char* const NOMBRE_MS[N_MS] = {"APAGADA", "UN CANAL", "8 CANALES", "SEMITONOS"};
 
+// Notas que se apagan solas tras una duración (fotones, vuelcos…). Con 8 CANALES las voces rotan entre canales:
+// cada nota lleva su propio pitch bend y suenan varias a la vez con su afinación exacta. Con porGrupo, en UN CANAL
+// cada grupo (gemelo A, gemelo B…) va a su propio canal desde la base.
+class SalidaNotas {
+ public:
+  int modo = MS_OCHO, base = 1, rango = 2, programa = 0, grupos = 1;
+  bool porGrupo = false;
+  float duracion = 0.8f;
+  static const int VOCES = 8;
+
+  void preparar(Bytes& o) const {
+    const int n = canales();
+    for (int k = 0; k < n; ++k) prepararCanal(o, canal(k), rango, programa);
+  }
+  void panico(Bytes& o) {
+    for (int k = 0; k < VOCES; ++k) if (nota_[k] >= 0) { o.p3(0x80 | canal_[k], (uint8_t)nota_[k], 0); nota_[k] = -1; }
+    const int n = canales();
+    for (int k = 0; k < n; ++k) o.p3(0xB0 | canal(k), 123, 0);
+  }
+  // una nota de hz Hz y velocidad 0–1 en el instante t (s); grupo: a qué canal va con porGrupo
+  void nota(float hz, float vel01, float t, Bytes& o, int grupo = 0) {
+    if (modo == MS_NO) return;
+    int n; float cents; hzAMidi(hz, n, cents);
+    int k;
+    if (modo == MS_OCHO) k = (int)(sig_++ % VOCES);
+    else if (porGrupo) k = grupo < 0 ? 0 : (grupo >= VOCES ? VOCES - 1 : grupo);
+    else k = 0;
+    const uint8_t c = canal(k);
+    if (nota_[k] >= 0) o.p3(0x80 | canal_[k], (uint8_t)nota_[k], 0);
+    if (modo != MS_SEMI) { const int v = valorBend(cents, rango); o.p3(0xE0 | c, (uint8_t)(v & 127), (uint8_t)(v >> 7)); }
+    int vel = (int)(vel01 * 127.f + 0.5f); vel = vel < 1 ? 1 : (vel > 127 ? 127 : vel);
+    o.p3(0x90 | c, (uint8_t)n, (uint8_t)vel);
+    nota_[k] = n; canal_[k] = c; fin_[k] = t + duracion;
+    ultimaNota = n; ultimosCents = cents;
+  }
+  void tick(float t, Bytes& o) {
+    for (int k = 0; k < VOCES; ++k)
+      if (nota_[k] >= 0 && t >= fin_[k]) { o.p3(0x80 | canal_[k], (uint8_t)nota_[k], 0); nota_[k] = -1; }
+  }
+  int sonando() const { int s = 0; for (int k = 0; k < VOCES; ++k) s += nota_[k] >= 0; return s; }
+  int ultimaNota = -1; float ultimosCents = 0.f;
+
+ private:
+  int nota_[VOCES] = {-1, -1, -1, -1, -1, -1, -1, -1};
+  uint8_t canal_[VOCES] = {};
+  float fin_[VOCES] = {};
+  uint32_t sig_ = 0;
+  int canales() const { return modo == MS_OCHO ? VOCES : (porGrupo ? grupos : 1); }
+  uint8_t canal(int k) const {
+    if (modo == MS_OCHO || porGrupo) return (uint8_t)canalSinPercusion(base, k);
+    return (uint8_t)((base - 1) & 15);
+  }
+};
+
 // ============================================================================ entrada
 // lectura con running status; ignora SysEx y el tiempo real salvo el reloj
 struct Mensaje { uint8_t tipo, canal, d1, d2; };   // tipo = nibble alto (0x80, 0x90, 0xB0, 0xC0, 0xE0) o 0xF8
@@ -117,7 +171,7 @@ static const char* const GM[128] = {
 
 // ============================================================================ texto con tildes
 // Las fuentes de la pantalla son ASCII: cada letra con tilde se dibuja como su letra base más el diacrítico.
-enum Diacritico : uint8_t { D_NADA = 0, D_AGUDO, D_TILDE, D_DIERESIS, D_MAS_MENOS = 0x10, D_PUNTO_MEDIO = 0x11 };
+enum Diacritico : uint8_t { D_NADA = 0, D_AGUDO, D_TILDE, D_DIERESIS, D_MAS_MENOS = 0x10, D_PUNTO_MEDIO = 0x11, D_GRADO = 0x12 };
 static inline const char* siguienteLetra(const char* s, char& base, Diacritico& d) {
   d = D_NADA;
   const uint8_t c = (uint8_t)*s;
@@ -141,6 +195,12 @@ static inline const char* siguienteLetra(const char* s, char& base, Diacritico& 
     case 0x2013: case 0x2014: base = '-'; break;
     case 0x2192: base = '>'; break;                      // →
     case 0xB5: base = 'u'; break;                        // µ
+    case 0x15F: base = 's'; break;  case 0x15E: base = 'S'; break;   // ş (turco)
+    case 0x11F: base = 'g'; break;  case 0x131: base = 'i'; break;   // ğ ı
+    case 0xE7: base = 'c'; break;   case 0xF6: base = 'o'; break;     // ç ö
+    case 0x201C: case 0x201D: base = '"'; break;
+    case 0x2248: base = '~'; break;                      // ≈
+    case 0xB0: base = 'o'; d = D_GRADO; break;           // °
     case 0xD7: base = 'x'; break;
     case 0x3B1: base = 'a'; break;                       // α (se escribe a)
     case 0x3B2: base = 'b'; break;

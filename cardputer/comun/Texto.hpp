@@ -94,6 +94,10 @@ static inline int texto(Lienzo& g, const char* s, int x, int y, uint32_t color) 
     if (d == D_PUNTO_MEDIO) {          // punto medio
       const int cy = y + (m.xTop + m.capBot) / 2;
       if (fh > 18) g.fillCircle(cx + w / 2, cy, 2, color); else g.fillRect(cx + w / 2 - 1, cy - 1, 2, 2, color);
+    } else if (d == D_GRADO) {        // °: un círculo pequeño arriba
+      const int r = fh > 30 ? 4 : (fh > 18 ? 3 : 1);
+      g.drawCircle(cx + w / 2, y + m.capTop + r, r, color);
+      if (fh > 30) g.drawCircle(cx + w / 2, y + m.capTop + r, r - 1, color);
     } else if (d == D_MAS_MENOS) {   // ±
       const int cy = y + m.capTop + (int)((fh - m.capTop) * 0.25f), h = (int)((fh - m.capTop) * 0.28f) + 1;
       g.drawFastHLine(cx + 1, cy, w - 2, color); g.drawFastVLine(cx + w / 2, cy - h, 2 * h + 1, color);

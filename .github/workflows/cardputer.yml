@@ -29,6 +29,9 @@ jobs:
           - instrumento: rydberg
             titulo: RYDBERG para Cardputer ADV
             prueba: test/cardputer_rydberg_test.cpp
+          - instrumento: lyapunov
+            titulo: LYAPUNOV para Cardputer ADV
+            prueba: test/cardputer_lyapunov_test.cpp
     steps:
       - uses: actions/checkout@v4
       - name: Probar MIDI y parámetros en el computador

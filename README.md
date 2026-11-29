@@ -285,5 +285,6 @@ Cada átomo se excita y cae en cascada por sus niveles, E_n = −R/n². Cada sal
 
 - **[GANGLIO](cardputer/ganglio/README.md)**, en la versión **ganglio-cardputer**
 - **[RYDBERG](cardputer/rydberg/README.md)**, en la versión **rydberg-cardputer**
+- **[LYAPUNOV](cardputer/lyapunov/README.md)**, en la versión **lyapunov-cardputer**
 
 Lo que comparten (MIDI, texto con tildes, TERM512) está en `cardputer/comun/`.
