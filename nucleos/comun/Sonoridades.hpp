@@ -250,7 +250,7 @@ class Sonoridades {
 
   inline float uni() { rng_ ^= rng_ << 13; rng_ ^= rng_ >> 17; rng_ ^= rng_ << 5; return (rng_ >> 8) * (1.0f / 16777216.0f); }
   inline float bi() { return uni() * 2.f - 1.f; }
-  inline float senT(float ph) const { ph -= floorf(ph); const float x = ph * (N_SIN - 1); const int i = (int)x; const float f = x - i; return sin_[i] + (sin_[i + 1] - sin_[i]) * f; }
+  inline float senT(float ph) const { ph -= floorf(ph); const float x = ph * (N_SIN - 1); int i = (int)x; if (i >= N_SIN - 1) i = N_SIN - 2; if (i < 0) i = 0; const float f = x - i; return sin_[i] + (sin_[i + 1] - sin_[i]) * f; }
 
   inline float ubicar(float hz) {
     hz *= exp2f(forma.altura / 12.f);

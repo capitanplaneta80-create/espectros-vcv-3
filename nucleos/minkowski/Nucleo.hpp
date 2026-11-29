@@ -180,7 +180,7 @@ class Nucleo {
 
   inline float senT(float ph) const {
     ph -= floorf(ph);
-    const float x = ph * TAB; const int i = (int)x; const float fr = x - i;
+    const float x = ph * TAB; int i = (int)x; if (i >= TAB) i = TAB - 1; if (i < 0) i = 0; const float fr = x - i;
     return tab_[i] + (tab_[i + 1] - tab_[i]) * fr;
   }
   static inline float panDe(float r) { float p = 0.5f + r / 12.f; if (p < 0.05f) p = 0.05f; if (p > 0.95f) p = 0.95f; return p; }

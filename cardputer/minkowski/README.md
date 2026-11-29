@@ -92,3 +92,10 @@ Con **ATRACCIÓN** en 0, el Doppler queda libre, en cualquier altura. En 100 %, 
 - **Pitch bend:** es la velocidad. El centro es el reposo y los extremos son ±0,97 c.
 - **Cambio de programa:** elige la afinación.
 - **CC:** 1 velocidad · 7 nivel · 71 resonancia · 74 drones · 75 atracción · 76 tiempo · 77 en otra parte.
+
+## Si la TERM512 se queda sin imagen
+
+1. Apaga el Cardputer y vuelve a abrir el firmware **manteniendo oprimida la tecla DEL (borrar)** hasta que arranque. La TERM512 vuelve a la configuración de fábrica (ILI9341, sin invertir, velocidad normal) y la pantalla del Cardputer muestra «PANTALLA DE FÁBRICA».
+2. Si sigue sin imagen, revisa que el kit TERM512 esté bien encajado y prueba **PROBAR PANTALLA** (grupo PANTALLA, ENTER): deben salir barras de color.
+
+**CONTROLADOR** y **VELOCIDAD SPI** solo cambian al oprimir **ENTER** sobre ellos; entonces el Cardputer se reinicia con el cambio. Si las flechas los mueven sin querer, al apagar vuelven a lo que funcionaba.

@@ -113,3 +113,10 @@ cardputer/ganglio/src/main.cpp      adaptador: teclado, audio (núcleo 0), panta
 - **Audio:** 32 kHz en el núcleo 0 del ESP32-S3, en búferes de 256 muestras.
 - **Interfaz:** el teclado y las pantallas corren en el núcleo 1. Los gestos que cambian la red llegan al audio por una cola de órdenes.
 - **Memoria:** los lienzos de las pantallas ocupan 77 KB (8 bits con paleta) y 65 KB (16 bits).
+
+## Si la TERM512 se queda sin imagen
+
+1. Apaga el Cardputer y vuelve a abrir el firmware **manteniendo oprimida la tecla DEL (borrar)** hasta que arranque. La TERM512 vuelve a la configuración de fábrica (ILI9341, sin invertir, velocidad normal) y la pantalla del Cardputer muestra «PANTALLA DE FÁBRICA».
+2. Si sigue sin imagen, revisa que el kit TERM512 esté bien encajado y prueba **PROBAR PANTALLA** (grupo PANTALLA, ENTER): deben salir barras de color.
+
+**CONTROLADOR** y **VELOCIDAD SPI** solo cambian al oprimir **ENTER** sobre ellos; entonces el Cardputer se reinicia con el cambio. Si las flechas los mueven sin querer, al apagar vuelven a lo que funcionaba.

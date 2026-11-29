@@ -159,7 +159,7 @@ class Nucleo {
   Salida salA_, salB_, salM_;
   float tab_[TAB + 1];
 
-  inline float sinT(float ph) const { ph -= floorf(ph); const float x = ph * TAB; const int i = (int)x; const float f = x - i; return tab_[i] + (tab_[i + 1] - tab_[i]) * f; }
+  inline float sinT(float ph) const { ph -= floorf(ph); const float x = ph * TAB; int i = (int)x; if (i >= TAB) i = TAB - 1; if (i < 0) i = 0; const float f = x - i; return tab_[i] + (tab_[i + 1] - tab_[i]) * f; }
   float bHz() const { return baseHz; }
 
   void release() {

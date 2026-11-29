@@ -87,3 +87,10 @@ La ENERGÍA se aplica al soltar (ESPACIO). Cambiar el RÉGIMEN suelta de nuevo l
 - **Una nota:** pasa a ser la BASE, así que la afinación entera se transpone, y golpea a los dos péndulos con su velocidad.
 - **Cambio de programa:** elige la afinación.
 - **CC:** 1 impulso · 7 nivel · 71 f0 AUDIO · 72 f0 FM · 73 caída · 74 mezcla · 75 atracción · 76 tiempo · 77 energía.
+
+## Si la TERM512 se queda sin imagen
+
+1. Apaga el Cardputer y vuelve a abrir el firmware **manteniendo oprimida la tecla DEL (borrar)** hasta que arranque. La TERM512 vuelve a la configuración de fábrica (ILI9341, sin invertir, velocidad normal) y la pantalla del Cardputer muestra «PANTALLA DE FÁBRICA».
+2. Si sigue sin imagen, revisa que el kit TERM512 esté bien encajado y prueba **PROBAR PANTALLA** (grupo PANTALLA, ENTER): deben salir barras de color.
+
+**CONTROLADOR** y **VELOCIDAD SPI** solo cambian al oprimir **ENTER** sobre ellos; entonces el Cardputer se reinicia con el cambio. Si las flechas los mueven sin querer, al apagar vuelven a lo que funcionaba.

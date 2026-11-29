@@ -137,7 +137,25 @@ static void tareaAudio(void*) {
 
 // ----------------------------------------------------------------------------- persistencia
 static uint32_t guardarAjustesEn = 0;
-static void guardarAjustes() { prefs.putBytes("ajustes", ajustes.v, sizeof ajustes.v); }
+// CONTROLADOR y VELOCIDAD SPI solo se guardan con ENTER (y el Cardputer se reinicia): un toque accidental de las
+// flechas ya no deja la TERM512 sin imagen en el próximo encendido
+static float ctrlArranque = 0, mhzArranque = 0;
+static void guardarAjustes() {
+  float copia[N_PARAMS]; memcpy(copia, ajustes.v, sizeof copia);
+  copia[P_CTRL] = ctrlArranque; copia[P_MHZ] = mhzArranque;
+  prefs.putBytes("ajustes", copia, sizeof copia);
+}
+// rescate: con DEL oprimida al encender, la TERM512 vuelve a la configuración de fábrica
+static bool rescatePantalla() {
+  for (int i = 0; i < 10; ++i) { M5Cardputer.update(); delay(10); }
+  return M5Cardputer.Keyboard.keysState().del;
+}
+static void aplicarPantallaYReiniciar() {
+  ctrlArranque = ajustes.v[P_CTRL]; mhzArranque = ajustes.v[P_MHZ];
+  guardarAjustes();
+  delay(400);
+  ESP.restart();
+}
 static void cargarAjustes() {
   ajustes.deFabrica();
   if (prefs.getBytesLength("ajustes") == sizeof ajustes.v) prefs.getBytes("ajustes", ajustes.v, sizeof ajustes.v);
@@ -190,6 +208,9 @@ static void accion(Param p) {
     }
     ordenar(O_PREPARAR_MIDI);
     char s[48]; snprintf(s, sizeof s, "afinación por TX G%d", estado.pinesTX); estado.avisar(s, 2500);
+  } else if (p == P_CTRL || p == P_MHZ) {
+    if (fabsf(ajustes.v[P_CTRL] - ctrlArranque) < 0.5f && fabsf(ajustes.v[P_MHZ] - mhzArranque) < 0.5f) estado.avisar("ya está en uso");
+    else { estado.avisar("REINICIANDO", 3000); aplicarPantallaYReiniciar(); }
   } else if (p == P_PRUEBA) {
     estado.prueba = !estado.prueba;
     estado.avisar(estado.prueba ? "barras en la TERM512" : "fin de la prueba");
@@ -296,6 +317,12 @@ void setup() {
   M5Cardputer.begin(cfg, true);
   prefs.begin("lyapunov", false);
   cargarAjustes();
+  const bool rescatada = rescatePantalla();
+  if (rescatada) {
+    ajustes.v[P_CTRL] = DEFS[P_CTRL].def; ajustes.v[P_INV] = DEFS[P_INV].def; ajustes.v[P_MHZ] = DEFS[P_MHZ].def;
+  }
+  ctrlArranque = ajustes.v[P_CTRL]; mhzArranque = ajustes.v[P_MHZ];
+  if (rescatada) guardarAjustes();
 
   M5Cardputer.Display.setRotation(1);
   M5Cardputer.Display.setBrightness((uint8_t)(ajustes.entero(P_LUZ) * 25));
@@ -338,7 +365,7 @@ void setup() {
   xTaskCreatePinnedToCore(tareaAudio, "audio", 6144, nullptr, 5, nullptr, 0);
   delay(900);
   estado.prueba = false;
-  estado.avisar("H: ayuda", 2500);
+  estado.avisar(rescatada ? "PANTALLA DE FÁBRICA" : "H: ayuda", 2500);
 }
 
 void loop() {
