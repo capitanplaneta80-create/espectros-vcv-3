@@ -1,7 +1,7 @@
 {
   "slug": "Espectros",
   "name": "ESPECTROS",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "license": "GPL-3.0-or-later",
   "brand": "ESPECTROS",
   "author": "Mauricio Vásquez Arias",
@@ -51,6 +51,19 @@
         "Drone",
         "Visual",
         "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Coro",
+      "name": "CORO",
+      "description": "Un coro de insectos microtonal para voces físicas: ocho insectos que se sincronizan (Kuramoto), se reparten el espectro (nicho acústico) y se asustan; con calibrador automático de V/OCT para que la microtonalidad llegue afinada al modular",
+      "tags": [
+        "Sequencer",
+        "Random",
+        "Quantizer",
+        "Tuner",
+        "Polyphonic",
+        "Visual"
       ]
     }
   ]

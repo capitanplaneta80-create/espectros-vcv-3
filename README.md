@@ -1,4 +1,4 @@
-# ESPECTROS para VCV Rack · LYAPUNOV, GANGLIO y RYDBERG
+# ESPECTROS para VCV Rack · LYAPUNOV, GANGLIO, RYDBERG y CORO
 
 **Ph.D. Mauricio Vásquez Arias**
 Profesor titular – Investigador asociado · Escuela de Artes y Humanidades, Universidad EAFIT
@@ -266,13 +266,63 @@ Cada átomo se excita y cae en cascada por sus niveles, E_n = −R/n². Cada sal
 3. **Un reloj que excita.** Un reloj a EXCITAR convierte las cascadas en frases con pulso; con TEMPERATURA muy baja, el átomo solo cae cuando el reloj lo empuja.
 4. **Campo que respira.** Un LFO lento a CAMPO en modo ZEEMAN abre y cierra los tripletes en el estéreo.
 
+# CORO
+
+Un coro de insectos microtonal, pensado para tocar las voces de un modular físico (con una interfaz DC como la Expert Sleepers ES-9). Ocho insectos cantan, cada uno con su propio ritmo. Tres comportamientos reales de los coros de grillos, cigarras y luciérnagas hacen la música, y un calibrador hace que la microtonalidad llegue afinada al hardware.
+
+## Qué lo distingue
+
+- **Sincronía de verdad.** Cada insecto es un oscilador de fase con su ritmo propio, acoplado a los demás por el modelo de Kuramoto. Con ACOPLE en cero cantan cada uno a su tiempo; al subirlo, los ritmos se atraen hasta cantar juntos. El parámetro de orden r (0 = libre, 1 = unísono) se ve en la pantalla y sale como voltaje.
+- **Nicho acústico.** El coro escucha (entrada OÍDO: la mezcla del modular) en 16 bandas de 40 Hz a 5 kHz. Cada insecto busca una altura cerca de su registro, en la afinación, y en una banda libre; si todo está ocupado, calla y espera su turno, como hacen los insectos para no taparse.
+- **Susto.** Un golpe mucho más fuerte que el fondo calla al coro de 0,7 a 2,3 s. Después vuelve a empezar casi al unísono y se va abriendo otra vez.
+- **Calibrador de voces físicas.** Las salidas de una interfaz y los VCO no siguen 1 V/oct con exactitud, y un cuarto de tono se pierde en esos errores. CALIBRAR manda cuatro notas de prueba a cada voz conectada, la escucha por la entrada AFINAR (detector de altura YIN), y ajusta una recta por voz. Desde ahí, cada V/OCT sale corregido: un 7/4 justo o una escala Bohlen-Pierce suenan como deben en el modular. La calibración se guarda con el patch.
+- **38 afinaciones y archivos Scala.** En «Nativa» los insectos cantan la serie armónica de BASE.
+- **Voz propia.** IZQ y DER dan una estridulación interna (portadora por tren de pulsos del élitro), para usar el coro sin hardware.
+
+## El panel (24 HP)
+
+| Control | Qué hace |
+|---|---|
+| **TEMPO** | Ritmo medio de canto (0,1–8 por segundo). Con pulsos en RELOJ, el coro sigue al reloj. |
+| **ACOPLE** | De cada uno a su tiempo (0) a la sincronía (100 %). |
+| **DISPERSIÓN** | Cuánto difieren los ritmos propios. Mucha dispersión necesita más acople para sincronizar. |
+| **DENSIDAD** | Probabilidad de cantar en cada ciclo. |
+| **NICHO** | Cuánto escuchan y se apartan de lo que suena. |
+| **REGISTRO** | Octavas que abarca el coro, del insecto más grave al más agudo. |
+| **BASE** | El más grave y la raíz de la afinación (27,5–880 Hz). V/OCT transpone todo. |
+| **AFINACIÓN** | 38 afinaciones o un archivo Scala (clic derecho). |
+| **DURACIÓN** | Compuerta como fracción del ciclo de cada insecto. |
+| **VOCES** | Insectos activos (1–8). |
+| **SUSTO** | Activa o desactiva el susto. |
+| **SACUDIR** | Fases al azar (botón o disparo). |
+| **CALIBRAR** | Calibra las voces cuyo V/OCT está conectado. Otra pulsación lo detiene. |
+
+Entradas: V/OCT, TEMPO, ACOPLE, DISPERSIÓN, DENSIDAD, NICHO, RELOJ, SACUDIR, OÍDO (audio) y AFINAR (audio seco de la voz que se calibra).
+Salidas: una columna por insecto con **V/OCT** y **GATE**; **ORDEN** (0–10 V), **PULSO** (cada vuelta de la fase media: un reloj que nace del coro) e **IZQ/DER**.
+
+## Calibrar el modular
+
+1. Conecta cada V/OCT y GATE de CORO a una voz física (por ejemplo, por las salidas de la ES-9 y las compuertas del ES-5).
+2. Lleva el audio **seco** de esas voces (sin reverberación ni delay) a una entrada de la interfaz y de ahí a AFINAR.
+3. Pulsa CALIBRAR. Cada voz suena cuatro veces; la pantalla muestra la voz, el punto y la frecuencia que oye. Tarda unos 3 s por voz.
+4. Los puntos de VOCES se vuelven verdes (afinada), magenta (sin señal o no sigue 1 V/oct) o grises (sin calibrar). El detalle está en el menú de clic derecho, donde también se calibra o borra una sola voz.
+
+Mientras calibra, el coro calla. Si la voz necesita un VCA, la compuerta del insecto debe abrirlo (directo o por una envolvente).
+
+## Ideas de patch
+
+1. **El ribbon sincroniza.** La presión de un ribbon a ACOPLE: al apretar, los insectos se ponen de acuerdo; al soltar, cada uno vuelve a su ritmo.
+2. **Un reloj que nace del coro.** PULSO al reloj de un secuenciador de compuertas: solo marca el tiempo cuando el coro está sincronizado.
+3. **Escuchar al modular.** La mezcla del modular a OÍDO y NICHO alto: el coro canta en los huecos que dejan las otras voces.
+4. **Bohlen-Pierce en hardware.** AFINACIÓN en Bohlen-Pierce, cinco voces calibradas y REGISTRO de tres octavas.
+
 ## Notas técnicas
 
 - La física es la de la suite ESPECTROS: péndulo doble m = L = 1, g = w0², integración RK4 a ~8 kHz, con subpasos automáticos a frecuencias altas.
 - Todo el estado es de cada instancia, así que varios LYAPUNOV pueden convivir en un patch.
 - Los relojes internos van en doble precisión, para no detenerse en sesiones largas.
 - **Núcleo y adaptadores.** Cada instrumento tiene su sonido en un núcleo C++ sin dependencias de plataforma, y un adaptador delgado por plataforma. Las reglas están en `nucleos/CONTRATO.md`.
-  - `nucleos/lyapunov/Nucleo.hpp`, `nucleos/ganglio/Nucleo.hpp` y `nucleos/rydberg/Nucleo.hpp`: los instrumentos;
+  - `nucleos/lyapunov/Nucleo.hpp`, `nucleos/ganglio/Nucleo.hpp`, `nucleos/rydberg/Nucleo.hpp` y `nucleos/coro/Nucleo.hpp`: los instrumentos;
   - `nucleos/comun/`: la etapa de salida, el catálogo de afinaciones y el lector de archivos Scala;
   - `src/`: los adaptadores de VCV Rack (módulos, paneles y pantallas).
 - El mismo núcleo sirve para MetaModule, Daisy y el Cardputer: `tools/portabilidad.sh` comprueba en cada cambio que compile sin excepciones, para Cortex-M7, y dentro de 32 KB.

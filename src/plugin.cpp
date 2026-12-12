@@ -7,4 +7,5 @@ void init(Plugin* p) {
 	p->addModel(modelLyapunov);
 	p->addModel(modelGanglio);
 	p->addModel(modelRydberg);
+	p->addModel(modelCoro);
 }
