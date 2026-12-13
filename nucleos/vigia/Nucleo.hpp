@@ -63,7 +63,7 @@ struct Evento {
 	float tasa[NC];
 };
 
-struct Resultado { uint16_t n[N_TIPOS]; float nivelMin; uint8_t hecha; };
+struct Resultado { uint16_t n[N_TIPOS]; float nivelMin; uint8_t hecha; };   // hecha: 0 no · 1 sí · 2 sin testigo
 
 // lo que respalda o refuta cada hipótesis (para la pantalla y el informe)
 struct Evidencia {
@@ -96,6 +96,7 @@ class Nucleo {
 	bool expEnganchado = false;
 	int expLatencia = 0;
 	float expGanancia = 1.f, expError = 0.f;   // error medio reciente (fracción de 10 V)
+	float llegaAudio = 0.f, llegaExp = 0.f;    // lo que entra por cada retorno (pico, fracción de 10 V)
 	// ---- contexto
 	float tasa[NC] = {};
 	uint8_t canales[NC] = {};
@@ -125,7 +126,7 @@ class Nucleo {
 		sr = sr_; dt = 1.f / sr;
 		w = 2.f * PI_F * F_TESTIGO / sr; k2c = 2.f * cosf(w); inc = F_TESTIGO / sr;
 		aLp = 1.f - expf(-1.f / (0.0007f * sr));
-		pasoExp = (int)(0.04f * sr);
+		pasoRapido = (int)(0.04f * sr); pasoLento = (int)(0.35f * sr); pasoExp = pasoLento;
 		borrar();
 	}
 
@@ -196,6 +197,8 @@ class Nucleo {
 		const float a = 2.f * PI_F * ph;
 		const float c = cosf(a), s = sinf(a);
 		const float salida = nivel * s;
+		llegaAudio = fmaxf(fabsf(retorno), llegaAudio * (1.f - 2.f * dt));
+		llegaExp = fmaxf(fabsf(retornoExp), llegaExp * (1.f - 2.f * dt));
 		const float x = nivel > 1e-4f ? retorno / nivel : 0.f;
 		I1 += aLp * (x * c - I1); I2 += aLp * (I1 - I2);
 		Q1 += aLp * (x * s - Q1); Q2 += aLp * (Q1 - Q2);
@@ -218,7 +221,8 @@ class Nucleo {
 			tFase += dt;
 			if (fase == 0 && tFase >= descanso) { fase = 1; tFase = 0.f; fg = 0.f; }
 			else if (fase == 1 && tFase >= duracion) {
-				res[prueba].hecha = 1; prueba++; fase = 0; tFase = 0.f;
+				res[prueba].hecha = (enganchado || expEnganchado) ? 1 : 2;   // 2: sin testigo, no vale
+				prueba++; fase = 0; tFase = 0.f;
 				if (prueba >= NPRUEBAS) { prueba = -1; terminada = true; }
 			}
 		}
@@ -286,7 +290,7 @@ class Nucleo {
 
  private:
 	static const int DIV = 16;
-	static const int NB = 8192;
+	static const int NB = 16384;     // hasta ~340 ms de latencia a 48 kHz
 	enum Ctx { X_TODO = 0, X_LSB, X_DENSO, X_MUCHAS, N_CTX };
 	float sr = 48000.f, dt = 1.f / 48000.f, w = 0.f, k2c = 2.f, aLp = 0.03f, inc = 0.0625f;
 	float ph = 0.f;
@@ -309,10 +313,10 @@ class Nucleo {
 	uint32_t semilla = 0x9e3779b9u;
 	// testigo de expansión
 	float expNivel = 0.f;
-	int8_t expEnviado[NB] = {};      // escalón enviado (−4 … +4), 8 KB
+	int8_t expEnviado[NB] = {};      // escalón enviado (−4 … +4), 16 KB
 	int8_t expPaso = 0;
 	uint32_t n = 0;
-	int pasoExp = 1920, cuentaPaso = 0;
+	int pasoExp = 1920, pasoRapido = 1920, pasoLento = 16800, cuentaPaso = 0;
 	int expLat[5] = {}, nLat = 0, esperaBorde = -1;
 	float bordeViejo = 0.f, bordeNuevo = 0.f;
 	double sx = 0, sy = 0, sxx = 0, sxy = 0;
@@ -348,12 +352,13 @@ class Nucleo {
 	}
 
 	void reiniciarExp() {
-		expEnganchado = false; nLat = 0; esperaBorde = -1; nCal = 0; sx = sy = sxx = sxy = 0;
+		expEnganchado = false; pasoExp = pasoLento; nLat = 0; esperaBorde = -1; nCal = 0; sx = sy = sxx = sxy = 0;
 		malas = malasLargo = refrExp = 0; expError = 0.f; expGanancia = 1.f; expOffset = 0.f;
 	}
 
 	void procesarExp(float r) {
 		// escalera de 9 niveles (−4 … +4 V), un paso cada 40 ms, siempre distinto del anterior
+		pasoExp = expEnganchado ? pasoRapido : pasoLento;
 		if (++cuentaPaso >= pasoExp) {
 			cuentaPaso = 0;
 			int8_t nuevo = expPaso;

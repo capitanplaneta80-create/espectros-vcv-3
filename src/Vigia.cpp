@@ -217,6 +217,7 @@ struct Vigia : Module {
 			for (int v = 0; v < NVEL; ++v) {
 				const Resultado& R = nucleo.res[k * NVEL + v];
 				if (!R.hecha) s += string::f(" | %2g Hz      —      ", VELOCIDADES[v]);
+				else if (R.hecha == 2) s += string::f(" | %2g Hz sin testigo   ", VELOCIDADES[v]);
 				else s += string::f(" | %2g Hz %u/%u/%u/%u/%u %3.0f%%", VELOCIDADES[v], R.n[EV_CORTE], R.n[EV_CAIDA], R.n[EV_SALTO], R.n[EV_CLIC], R.n[EV_EXP], R.nivelMin * 100.f);
 			}
 			s += "\n";
@@ -300,9 +301,9 @@ struct PantallaVigia : TransparentWidget {
 		const bool eng = n ? n->enganchado : true;
 		const bool expOn = n ? n->expEnganchado : true;
 		const float motor = module ? module->motorUI.load() : 0.48f;
-		texto(vg, sx, gy + 4.f, 7.5f, eng ? V_V : V_R, -1, eng ? string::f("AUDIO %3.0f%%  %+.1f ppm", (n ? n->amp : 1.f) * 100.f, n ? n->derivaPpm : 0.3f) : std::string("AUDIO sin retorno"));
+		texto(vg, sx, gy + 4.f, 7.5f, eng ? V_V : V_R, -1, eng ? string::f("AUDIO %3.0f%%  %+.1f ppm", (n ? n->amp : 1.f) * 100.f, n ? n->derivaPpm : 0.3f) : string::f("AUDIO sin retorno · llega %.1f V", n ? n->llegaAudio * 10.f : 0.f));
 		texto(vg, sx, gy + 13.f, 7.5f, expOn ? V_V : V_H, -1,
-			expOn ? string::f("EXPANSIÓN ok · error %.2f V", n ? n->expError * 10.f : 0.01f) : std::string(n && n->expActivo ? "EXPANSIÓN enganchando…" : "EXPANSIÓN sin lazo"));
+			expOn ? string::f("EXPANSIÓN ok · error %.2f V", n ? n->expError * 10.f : 0.01f) : (n && n->expActivo ? string::f("EXPANSIÓN enganchando · llega %.1f V", n->llegaExp * 10.f) : std::string("EXPANSIÓN sin lazo")));
 		texto(vg, sx, gy + 22.f, 7.5f, motor > 0.9f ? V_R : motor > 0.7f ? V_H : V_TXT, -1, string::f("CPU %3.0f%%", motor * 100.f));
 		static const char* CORTO[N_TIPOS] = {"", "COR", "CAÍ", "SAL", "CLI", "MOT", "EXP"};
 		const float cw6 = (W - sx - 5.f) / 6.f;
@@ -356,6 +357,7 @@ struct PantallaVigia : TransparentWidget {
 		std::string tit = "EXPERIMENTO";
 		if (n && n->experimento) tit += string::f(" · ronda %d · %s · quedan %.0f s", n->ronda + 1, NOMBRE_COND[n->cond], n->bloque - n->tBloque);
 		else tit += " · pulsa EXPERIM. con el patch sonando";
+		if (n && !n->enganchado && !n->expEnganchado) tit += " · SIN TESTIGOS: no mide";
 		texto(vg, 5.f, by + 4.f, 7.f, n && n->experimento ? V_H : V_DIM, -1, tit);
 		const float x0 = 5.f, cols[6] = {0.f, 40.f, 78.f, 112.f, 150.f, 192.f};
 		const char* cab[6] = {"condición", "segundos", "fallas", "de exp.", "por min", "vs BASE"};
@@ -402,6 +404,7 @@ struct PantallaVigia : TransparentWidget {
 		std::string t = "PRUEBA COMBINADA (sin el patch)";
 		if (hay) t += string::f(" · %d/%d · %s a %g Hz · %s", n->prueba + 1, NPRUEBAS, Vigia::combo(COMBOS[n->prueba / NVEL]).c_str(), VELOCIDADES[n->prueba % NVEL], n->fase ? "activa" : "descanso");
 		else if (n && n->terminada) t += " · terminada";
+		if (n && !n->enganchado && !n->expEnganchado) t += " · SIN TESTIGOS: gris = no medido";
 		texto(vg, 5.f, by + 4.f, 7.f, hay ? V_H : V_DIM, -1, t);
 		for (int v = 0; v < NVEL; ++v) texto(vg, lx - 3.f, ty + v * ch + ch / 2, 6.5f, V_DIM, 1, string::f("%g Hz", VELOCIDADES[v]));
 		for (int k = 0; k < NCOMB; ++k) {
@@ -409,7 +412,8 @@ struct PantallaVigia : TransparentWidget {
 			for (int v = 0; v < NVEL; ++v) {
 				const int p = k * NVEL + v;
 				NVGcolor c = nvgRGBA(0x18, 0x1c, 0x22, 255);
-				if (n && n->res[p].hecha) {
+				if (n && n->res[p].hecha == 2) c = nvgRGBA(0x40, 0x44, 0x4c, 255);
+				else if (n && n->res[p].hecha) {
 					const Resultado& R = n->res[p];
 					if (R.n[EV_CORTE] || R.n[EV_EXP] || R.nivelMin < 0.3f) c = V_R;
 					else if (R.n[EV_CAIDA] || R.n[EV_SALTO]) c = V_H;
