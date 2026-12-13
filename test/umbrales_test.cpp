@@ -26,7 +26,8 @@ struct Banco {
 	void correr(float seg) { const int N = (int)(seg * SR); for (int i = 0; i < N; ++i) n.process(in, out); }
 	// flancos de subida en una sección (canales 1–7)
 	int flancos(float seg, int s = ES5) {
-		int f = 0; float prev[NCH] = {};
+		int f = 0; float prev[NCH];
+		for (int c = 0; c < NCH; ++c) prev[c] = out.v[s][c];   // una compuerta que ya estaba alta no es un evento nuevo
 		const int N = (int)(seg * SR);
 		for (int i = 0; i < N; ++i) {
 			n.process(in, out);
@@ -46,11 +47,30 @@ int main() {
 		const bool ok = leerPerfil(ss.str(), b, err);
 		if (!ok) printf("   %s\n", err.c_str());
 		comprobar(ok && memcmp(&a, &b, sizeof(Perfil)) == 0, "res/perfiles/mantis.txt = perfil Mantis incorporado");
-		comprobar(a.nVoces == 5 && a.r[ES5][0].voz == a.r[DC][0].voz, "cinco voces; Victor une V/OCT, GATE, VCA y X/Y");
+		comprobar(a.nVoces == 4 && a.r[ES5][0].voz == a.r[DC][0].voz && a.r[DC][3].tipo == T_LIBRE, "cuatro voces (West Pest desconectado); Victor une V/OCT, GATE, VCA y X/Y");
 		comprobar(a.r[GT][7].tipo == T_RESERVADO && a.r[CV][7].tipo == T_RESERVADO && a.r[DC][7].tipo == T_RESERVADO, "canales 8 reservados: ancla, testigo y lazo");
+		bool todos = true;
+		const char* otros[3] = {"res/perfiles/mantis_abismo.txt", "res/perfiles/mantis_ambiental.txt", "res/perfiles/mantis_espacios.txt"};
+		for (int i = 0; i < 3; ++i) {
+			std::ifstream g(otros[i]); std::stringstream t; t << g.rdbuf();
+			Perfil v;
+			if (!leerPerfil(t.str(), v, err) || v.escala == a.escala || memcmp(v.r, a.r, sizeof(a.r)) != 0) todos = false;
+		}
+		comprobar(todos, "los perfiles de escala de los parches tienen el cableado del Mantis y otra escala");
 		Perfil q;
 		comprobar(!leerPerfil("DC 9 altura\n", q, err) && !leerPerfil("XX 1 altura\n", q, err) && !leerPerfil("DC 1 altura 3 1\n", q, err),
 			"el lector rechaza canal 9, sección desconocida y rango invertido");
+	}
+	// 1b · transparencia: con AGENCIA 0 y DENSIDAD 0 el parche pasa intacto (salvo los canales reservados)
+	{
+		Banco b; uint32_t z = 3; bool igual = true;
+		for (int s = 0; s < NSEC; ++s) b.in.nCarril[s] = 8;
+		for (int i = 0; i < (int)(3 * SR); ++i) {
+			for (int s = 0; s < NSEC; ++s) for (int c = 0; c < NCH; ++c) { z ^= z << 13; z ^= z >> 17; z ^= z << 5; b.in.carril[s][c] = ((z % 2001) / 1000.f - 1.f); }
+			b.n.process(b.in, b.out);
+			for (int s = 0; s < NSEC; ++s) for (int c = 0; c < 7; ++c) if (b.out.v[s][c] != b.in.carril[s][c]) igual = false;
+		}
+		comprobar(igual, "AGENCIA 0 y DENSIDAD 0: las alturas, timbres y compuertas del parche pasan sin cambios");
 	}
 	// 2 · DENSIDAD: eventos por segundo y el tope de 64
 	{
@@ -236,7 +256,9 @@ int main() {
 		comprobar(b.n.ataques > 2.5f && b.n.ataques < 4.2f, "el oído cuenta los ataques del retorno");
 		comprobar(f > 10, "con AGENCIA 1 el organismo toca aunque DENSIDAD esté en 0");
 		b.n.tomar(true); b.correr(2.f);
-		comprobar(b.n.agenciaEf < 0.01f && b.flancos(3.f) == 0, "TOMAR devuelve el control a quien toca");
+		const int fl = b.flancos(3.f);
+		if (fl) printf("   tras TOMAR: %d flancos, agencia %.3f, densidad ES-5 %.3f\n", fl, b.n.agenciaEf, b.n.densEf[ES5]);
+		comprobar(b.n.agenciaEf < 0.01f && fl == 0, "TOMAR devuelve el control a quien toca");
 	}
 	// 12 · VIGÍA al lado: sus fallas cuentan como errores reales
 	{

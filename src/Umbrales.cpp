@@ -330,6 +330,7 @@ struct Umbrales : Module {
 	json_t* dataToJson() override {
 		json_t* r = json_object();
 		json_object_set_new(r, "perfil", json_string(rutaPerfil.c_str()));
+		json_object_set_new(r, "perfilArchivo", json_string(system::getFilename(rutaPerfil).c_str()));   // para abrir el patch en otro computador
 		json_object_set_new(r, "vista", json_integer(vista));
 		json_object_set_new(r, "tomado", json_boolean(nucleo.estaTomado()));
 		json_object_set_new(r, "acoplarVoces", json_boolean(nucleo.opc.acoplarVoces));
@@ -417,10 +418,16 @@ struct Umbrales : Module {
 			}
 		}
 		if (json_t* j = json_object_get(r, "midi")) midiEntrada.fromJson(j);
-		if (json_t* j = json_object_get(r, "perfil")) {
-			const std::string ruta = json_string_value(j);
-			if (!ruta.empty() && system::isFile(ruta)) { rutaPerfil = ruta; buscarPerfiles(); elegirRuta(ruta); }
-		}
+		// el perfil: primero la ruta guardada; si no existe en este computador, el mismo archivo entre los perfiles
+		std::string ruta;
+		if (json_t* j = json_object_get(r, "perfil")) ruta = json_string_value(j);
+		std::string archivo;
+		if (json_t* j = json_object_get(r, "perfilArchivo")) archivo = json_string_value(j);
+		buscarPerfiles();
+		if (!ruta.empty() && system::isFile(ruta)) { rutaPerfil = ruta; elegirRuta(ruta); }
+		else if (!archivo.empty())
+			for (size_t i = 0; i < rutas.size(); ++i)
+				if (system::getFilename(rutas[i]) == archivo) { elegirRuta(rutas[i]); break; }
 	}
 };
 

@@ -11,7 +11,9 @@ compuerta = 10
 DC 1 altura -1 2 @victor Victor V/OCT
 DC 2 vca 0 5 @victor Behringer 110 VCA (volumen Victor)
 DC 3 altura -1 2 @rings Rings V/OCT
-DC 4 altura -1 2 @westpest West Pest OSC PITCH
+# West Pest desconectado por ahora; para volver a usarlo:
+# DC 4 altura -1 2 @westpest West Pest OSC PITCH
+DC 4 libre
 DC 5 altura -1 2 @brains Brains V/OCT
 DC 6 altura -1 2 @pluck Pluck V/OCT
 DC 7 timbre 0 5 Skies BLEND
@@ -21,7 +23,8 @@ DC 8 reservado Lazo de audio -> entrada 2
 ES5 1 compuerta @victor Victor GATE
 ES5 2 compuerta @rings Rings STRUM
 ES5 3 compuerta @brains Brains TRIG
-ES5 4 compuerta @westpest West Pest DYNAMICS GATE
+# ES5 4 compuerta @westpest West Pest DYNAMICS GATE
+ES5 4 libre
 ES5 5 libre
 ES5 6 libre
 ES5 7 libre

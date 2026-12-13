@@ -421,7 +421,9 @@ CV 5 timbre 0 5 @rings Rings BRIGHTNESS
 GT 8 reservado Ancla
 ```
 
-El perfil Mantis está en `res/perfiles/mantis.txt`. Clic derecho → *Abrir la carpeta de perfiles propios* crea una copia para editar; *Cargar perfil (.txt)…* abre cualquier otro.
+El perfil Mantis está en `res/perfiles/mantis.txt` (pentatónica menor). Hay tres variantes con el mismo cableado y la escala de los cuantizadores de los parches: `mantis_abismo` (Do Do# Re# Fa# Sol Sol#: *Abismo*, *Latido*), `mantis_ambiental` (Do Re Mi Sol La) y `mantis_espacios` (Re Mi Fa La Si♭). El West Pest está desconectado por ahora: sus salidas quedan libres y basta descomentar dos líneas para volver a usarlo. Un patch guarda el nombre del perfil, así que se abre igual en otro computador.
+
+**Transparente por defecto.** Con AGENCIA 0 y DENSIDAD 0, lo que entra por los CARRILES sale sin cambios: UMBRALES solo cuantiza las alturas y limita los rangos cuando él mismo mueve una salida. Clic derecho → *Abrir la carpeta de perfiles propios* crea una copia para editar; *Cargar perfil (.txt)…* abre cualquier otro.
 
 ## Conexión
 

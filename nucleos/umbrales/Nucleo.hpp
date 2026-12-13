@@ -231,9 +231,10 @@ class Nucleo {
 				else switch (r.tipo) {
 					case T_COMPUERTA: {
 						const float g = (k.resto > 0 && k.hueco <= 0) ? perfil.alto : 0.f;
-						v = carril > g ? carril : g;
+						v = (g > 0.f && g > carril) ? g : carril;   // la compuerta propia se suma; si no hay, pasa el carril
 					} break;
 					case T_ALTURA: {
+						if (hay && k.semis == 0.f) { v = carril; break; }      // sin gesto propio, el carril pasa intacto
 						const float lo = r.vMin * 10.f, hi = r.vMax * 10.f;   // octavas
 						const float base = hay ? carril * 10.f : 0.5f * (lo + hi);
 						const float x = base + k.semis / 12.f;
@@ -247,14 +248,14 @@ class Nucleo {
 					} break;
 					case T_TIMBRE: {
 						k.v += (k.obj - k.v) * k.coef;
-						const float base = hay ? carril - 0.5f * (r.vMin + r.vMax) : 0.f;
-						v = acotar(k.v + base, r.vMin, r.vMax);
+						// con carril: se le suma el desvío propio sin recortarlo; sin carril: dentro del rango del perfil
+						v = hay ? carril + (k.v - 0.5f * (r.vMin + r.vMax)) : acotar(k.v, r.vMin, r.vMax);
 					} break;
 					case T_VCA: {
 						float x;
 						if (vcaAcoplado(r)) { k.env -= k.env * k.envCoef; x = r.vMin + k.env * (r.vMax - r.vMin); }
 						else { k.v += (k.obj - k.v) * k.coef; x = k.v; }
-						v = hay && carril > x ? carril : x;
+						v = hay ? carril + (x - r.vMin) : x;
 					} break;
 					default: v = carril; break;
 				}

@@ -80,7 +80,7 @@ inline void perfilMantis(Perfil& p) {
 	ponerRanura(p, DC, 0, T_ALTURA, -1.f, 2.f, "victor", "Victor V/OCT");
 	ponerRanura(p, DC, 1, T_VCA, 0.f, 5.f, "victor", "Behringer 110 VCA (volumen Victor)");
 	ponerRanura(p, DC, 2, T_ALTURA, -1.f, 2.f, "rings", "Rings V/OCT");
-	ponerRanura(p, DC, 3, T_ALTURA, -1.f, 2.f, "westpest", "West Pest OSC PITCH");
+	// DC 4 y ES5 4: West Pest, desconectado por ahora (libres)
 	ponerRanura(p, DC, 4, T_ALTURA, -1.f, 2.f, "brains", "Brains V/OCT");
 	ponerRanura(p, DC, 5, T_ALTURA, -1.f, 2.f, "pluck", "Pluck V/OCT");
 	ponerRanura(p, DC, 6, T_TIMBRE, 0.f, 5.f, 0, "Skies BLEND");
@@ -88,7 +88,6 @@ inline void perfilMantis(Perfil& p) {
 	ponerRanura(p, ES5, 0, T_COMPUERTA, 0.f, 0.f, "victor", "Victor GATE");
 	ponerRanura(p, ES5, 1, T_COMPUERTA, 0.f, 0.f, "rings", "Rings STRUM");
 	ponerRanura(p, ES5, 2, T_COMPUERTA, 0.f, 0.f, "brains", "Brains TRIG");
-	ponerRanura(p, ES5, 3, T_COMPUERTA, 0.f, 0.f, "westpest", "West Pest DYNAMICS GATE");
 	ponerRanura(p, GT, 2, T_COMPUERTA, 0.f, 0.f, "pluck", "Pluck TRIG");
 	ponerRanura(p, GT, 7, T_RESERVADO, 0.f, 0.f, 0, "Ancla");
 	ponerRanura(p, CV, 0, T_TIMBRE, 0.f, 5.f, "victor", "Victor X");
