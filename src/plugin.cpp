@@ -8,4 +8,5 @@ void init(Plugin* p) {
 	p->addModel(modelGanglio);
 	p->addModel(modelRydberg);
 	p->addModel(modelCoro);
+	p->addModel(modelVigia);
 }

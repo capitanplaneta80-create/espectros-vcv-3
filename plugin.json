@@ -1,7 +1,7 @@
 {
   "slug": "Espectros",
   "name": "ESPECTROS",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "license": "GPL-3.0-or-later",
   "brand": "ESPECTROS",
   "author": "Mauricio Vásquez Arias",
@@ -64,6 +64,16 @@
         "Tuner",
         "Polyphonic",
         "Visual"
+      ]
+    },
+    {
+      "slug": "Vigia",
+      "name": "VIGÍA",
+      "description": "Monitor y diagnóstico de la interfaz DC y sus expansiones (ES-9, ES-5, ESX-8GT, ESX-8CV): testigo de lazo que detecta cortes, caídas, saltos de muestras, clics y deriva de reloj, carga de cada carril y prueba combinada automática",
+      "tags": [
+        "Utility",
+        "Visual",
+        "Polyphonic"
       ]
     }
   ]

@@ -11,3 +11,4 @@ extern Model* modelLyapunov;
 extern Model* modelGanglio;
 extern Model* modelRydberg;
 extern Model* modelCoro;
+extern Model* modelVigia;
