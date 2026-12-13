@@ -386,7 +386,7 @@ El ES-9 y sus expansiones tocados como un instrumento, no como un cable invisibl
 | Eje | Un extremo | Zona media | Otro extremo |
 |---|---|---|---|
 | **AGENCIA** | Instrumento: solo suena lo que se toca. | El organismo propone; quien toca acepta, corrige o toma el control. | Organismo: escucha el retorno y decide. |
-| **BORDE** | Cuidado (hasta 40 %): si la CPU pasa de 60 %, baja su propia actividad. | Al límite (40–70 %): el lastre lleva la CPU hacia 85 %. | Error (desde 70 %): errores simulados cada vez más frecuentes; con el error real armado en el menú, el lastre cruza el umbral. |
+| **BORDE** | Cuidado (hasta 40 %): si la CPU pasa de 60 %, baja su propia actividad. | Al límite (40–70 %): el lastre lleva la CPU hacia 85 %, sube despacio y se suelta al instante si pasa de 95 %. Si el parche solo ya pasa el objetivo, no agrega nada y la pantalla lo dice. | Error (desde 70 %): errores simulados cada vez más frecuentes; con el error real armado en el menú, el lastre cruza el umbral. |
 | **MAPA** | Perfil Mantis, el cableado de diciembre de 2026. | Mantis más equipos satélite. | Cualquier perfil en texto. |
 
 **Error simulado y error real.** El simulado reproduce en software los dos gestos del fallo: el corte de un bloque de 10 ms y el desfase de −1 en la palabra de 24 bits del ES-5 (ES-5 arriba, GT2 en medio, GT3 abajo), que con GT3 en cero enciende el ESX-8GT y hace saltar el ESX-8CV. El real empuja el procesador de verdad. Solo se activa desde el menú, nunca se guarda armado en el patch y tiene un tope de tiempo (3 s por defecto) seguido de 2 s de enfriamiento. Ninguno daña el hardware.

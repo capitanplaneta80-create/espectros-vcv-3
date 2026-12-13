@@ -159,6 +159,8 @@ class Nucleo {
 	float densOrg[NSEC] = {};
 	int zona = Z_CUIDADO;
 	float objetivo = 0.f, lastreFrac = 0.f, techo = 1.f;
+	bool parcheSobreObjetivo = false;   // el parche ya pasa el objetivo de BORDE sin lastre
+	uint32_t frenos = 0;                // veces que el freno de 95 % soltó el lastre
 	int estadoLazo = S_SIN_SENAL, estadoTestigo = S_SIN_SENAL;
 	float latenciaMs = 0.f, testigoR = 0.f;
 	int testigoRetraso = 0;      // en escalones de 50 ms
@@ -563,15 +565,25 @@ class Nucleo {
 		} else tSobre = 0.f;
 		objetivo = obj;
 
-		// controlador integral, lento: el medidor de Rack promedia un segundo o dos
+		// freno: sin el error real armado, el lastre nunca deja la CPU sobre 95 %. Si pasa (por el lastre o
+		// porque el parche mismo sube), el lastre se suelta de inmediato y espera 2 s antes de volver.
+		if (!opc.errorReal && carga > CPU_ERROR) {
+			if (lastreFrac > 0.f) frenos++;
+			lastreFrac = 0.f;
+			if (enfriar < 2.f) enfriar = 2.f;
+		}
+		// controlador integral, lento: el medidor de Rack mira uno o dos segundos hacia atrás, así que
+		// subir rápido lo pasaría de largo. Sube como máximo 10 % de la CPU por segundo y baja más rápido.
 		tLastre += h;
-		if (obj <= 0.f) lastreFrac = 0.f;   // al volver la perilla, el sistema se recupera solo
+		if (obj <= 0.f || (enfriar > 0.f && !opc.errorReal)) lastreFrac = 0.f;   // al volver la perilla, el sistema se recupera solo
 		else if (tLastre >= 0.05f) {
 			tLastre = 0.f;
 			const float e = obj - carga;
-			if (e < -0.1f) lastreFrac *= 0.7f; else lastreFrac += 0.04f * e;
+			if (e < -0.03f) lastreFrac *= 0.8f;
+			else lastreFrac += e > 0.f ? fminf(0.005f, 0.02f * e) : 0.02f * e;
 			lastreFrac = acotar(lastreFrac, 0.f, 1.2f);
 		}
+		parcheSobreObjetivo = obj > 0.f && lastreFrac <= 0.001f && carga > obj;   // el parche solo ya llega
 		lastreIter = (int)(lastreFrac * (1e9f / sr) / nsPorIteracion);
 
 		// error real visto por el motor (VIGÍA registra MOTOR por encima de 95 %)

@@ -47,6 +47,7 @@ struct Umbrales : Module {
 	dsp::ClockDivider divControl;
 	dsp::BooleanTrigger bTomar, bVista;
 	float srActual = 0.f;
+	int cuentaMedida = 0;
 	int vista = 0;                          // 0 orquesta · 1 organismo · 2 umbrales
 	std::atomic<float> motorUI{0.f};        // carga del motor (máximo), la escribe la interfaz como en VIGÍA
 	std::atomic<float> motorMedioUI{0.f};
@@ -126,7 +127,7 @@ struct Umbrales : Module {
 		Nucleo::quemar(N);
 		const auto t1 = std::chrono::steady_clock::now();
 		const float ns = std::chrono::duration<float, std::nano>(t1 - t0).count() / N;
-		nucleo.nsPorIteracion = ns > 0.01f ? ns : 1.f;
+		nucleo.nsPorIteracion = ns > 0.05f ? ns : 1.f;
 	}
 
 	// ---------------------------------------------------------------- perfiles
@@ -314,7 +315,16 @@ struct Umbrales : Module {
 		outputs[ERROR_OUTPUT].setVoltage(salidas.error * 10.f);
 
 		const int lastre = nucleo.lastre();   // solo cuando BORDE lo pide
-		if (lastre > 0) Nucleo::quemar(lastre);
+		if (lastre > 0) {
+			// calibración en vivo: cada ~0,1 s se mide cuánto tarda de verdad el lastre en este computador
+			if (lastre >= 200 && ++cuentaMedida >= 4096) {
+				cuentaMedida = 0;
+				const auto t0 = std::chrono::steady_clock::now();
+				Nucleo::quemar(lastre);
+				const float ns = std::chrono::duration<float, std::nano>(std::chrono::steady_clock::now() - t0).count() / lastre;
+				if (ns > 0.05f && ns < 50.f) nucleo.nsPorIteracion += 0.2f * (ns - nucleo.nsPorIteracion);
+			} else Nucleo::quemar(lastre);
+		}
 	}
 
 	void onReset(const ResetEvent& e) override {
@@ -572,6 +582,8 @@ struct PantallaUmbrales : TransparentWidget {
 		for (int i = 0; i < 3; ++i) texto(vg, px(ms[i]), y + h + 4.f, 5.5f, U_DIM, 0, string::f("%d", (int)std::round(ms[i] * 100.f)));
 		texto(vg, x, 31.f, 6.5f, U_TXT, -1, string::f("CPU %d%% · lastre %d%% · techo %d%%", (int)std::round(n.carga * 100.f), (int)std::round(n.lastreFrac * 100.f), (int)std::round(n.techo * 100.f)));
 		if (n.opc.errorReal) texto(vg, x + w, 31.f, 6.5f, U_R, 1, "ERROR REAL ARMADO");
+		else if (n.parcheSobreObjetivo) texto(vg, x + w, 31.f, 6.5f, U_H, 1, "el parche ya pasa el objetivo");
+		else if (n.frenos) texto(vg, x + w, 31.f, 6.5f, U_DIM, 1, string::f("freno a 95 %%: %u", n.frenos));
 		static const char* EST[4] = {"sin señal", "buscando", "enganchado", "desordenado"};
 		const std::string lz = n.estadoLazo == S_ENGANCHADO ? string::f("lazo %.1f ms", n.latenciaMs) : std::string("lazo ") + EST[n.estadoLazo];
 		texto(vg, x, 40.f, 6.5f, n.estadoLazo == S_ENGANCHADO ? U_V : U_DIM, -1, lz);

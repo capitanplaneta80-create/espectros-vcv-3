@@ -198,6 +198,28 @@ int main() {
 		comprobar(tope && r.n.objetivo <= 0.8f, "error real: tras 3 s sobre el umbral, enfría");
 		comprobar(motor, "CPU sobre 95 % se registra como error real del motor");
 	}
+	// 7b · el lastre contra un medidor lento como el de Rack: no se pasa de 95 % y suelta si el parche sube
+	{
+		Banco b; b.n.nsPorIteracion = 1.f; b.n.ctl.borde = 0.6999f;   // objetivo 85 %
+		const float base = 0.5f, porMuestra = 1e9f / SR;   // ns disponibles por muestra
+		float real = base, medido = base, maximo = 0.f;
+		for (int i = 0; i < (int)(40 * SR); i += 32) {
+			for (int k = 0; k < 32; ++k) b.n.process(b.in, b.out);
+			const float objetivo = base + b.n.lastre() * b.n.nsPorIteracion / porMuestra;   // CPU que pide el lastre
+			real += (objetivo - real) * (32.f / SR / 0.3f);
+			medido += (real - medido) * (32.f / SR / 1.0f);   // el medidor mira ~1 s hacia atrás
+			b.n.carga = medido;
+			if (i > (int)(5 * SR)) maximo = fmaxf(maximo, medido);
+		}
+		printf("   lastre con medidor lento: CPU final %.0f %%, máximo %.0f %%\n", medido * 100.f, maximo * 100.f);
+		comprobar(fabsf(medido - 0.85f) < 0.04f && maximo < 0.95f, "al límite: llega a 85 % sin pasarse de 95 %");
+		b.n.carga = 1.2f; b.correr(0.01f);
+		comprobar(b.n.lastre() == 0 && b.n.frenos > 0, "si la CPU pasa de 95 % sin el error real armado, el lastre se suelta al instante");
+		b.n.carga = 0.9f; b.correr(1.5f);
+		comprobar(b.n.lastre() == 0, "y espera 2 s antes de volver a empujar");
+		Banco q; q.n.ctl.borde = 0.6f; q.n.carga = 0.9f; q.correr(2.f);
+		comprobar(q.n.lastre() == 0 && q.n.parcheSobreObjetivo, "si el parche solo ya pasa el objetivo, no hay lastre y la pantalla lo dice");
+	}
 	// 8 · gestos
 	{
 		Banco b; b.n.ctl.densidad[DC] = 30.f; b.n.ctl.intensidad[DC] = 1.f; b.correr(1.f);
