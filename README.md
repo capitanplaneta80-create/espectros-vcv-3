@@ -1,4 +1,4 @@
-# ESPECTROS para VCV Rack · LYAPUNOV, GANGLIO, RYDBERG, CORO y VIGÍA
+# ESPECTROS para VCV Rack · LYAPUNOV, GANGLIO, RYDBERG, CORO, VIGÍA y UMBRALES
 
 **Ph.D. Mauricio Vásquez Arias**
 Profesor titular – Investigador asociado · Escuela de Artes y Humanidades, Universidad EAFIT
@@ -376,6 +376,62 @@ Un laboratorio de hipótesis para una interfaz DC con expansiones, pensado para 
 | **VISTA** | Hipótesis · experimento · prueba combinada. |
 
 Menú contextual: ancla fija, límite fijo, intensidad del lastre, informe.
+
+# UMBRALES
+
+El ES-9 y sus expansiones tocados como un instrumento, no como un cable invisible. Cuando VIGÍA alternaba ancla, límite y lastre cada 20 segundos, la infraestructura empezó a sonar. UMBRALES vuelve deliberada esa intuición, con las reglas que dejó lo que VIGÍA midió: el límite real es el procesador, 64 pulsos por segundo por sección no rompen nada, las compuertas simultáneas no importan y el reloj no deriva.
+
+## Los tres ejes
+
+| Eje | Un extremo | Zona media | Otro extremo |
+|---|---|---|---|
+| **AGENCIA** | Instrumento: solo suena lo que se toca. | El organismo propone; quien toca acepta, corrige o toma el control. | Organismo: escucha el retorno y decide. |
+| **BORDE** | Cuidado (hasta 40 %): si la CPU pasa de 60 %, baja su propia actividad. | Al límite (40–70 %): el lastre lleva la CPU hacia 85 %. | Error (desde 70 %): errores simulados cada vez más frecuentes; con el error real armado en el menú, el lastre cruza el umbral. |
+| **MAPA** | Perfil Mantis, el cableado de diciembre de 2026. | Mantis más equipos satélite. | Cualquier perfil en texto. |
+
+**Error simulado y error real.** El simulado reproduce en software los dos gestos del fallo: el corte de un bloque de 10 ms y el desfase de −1 en la palabra de 24 bits del ES-5 (ES-5 arriba, GT2 en medio, GT3 abajo), que con GT3 en cero enciende el ESX-8GT y hace saltar el ESX-8CV. El real empuja el procesador de verdad. Solo se activa desde el menú, nunca se guarda armado en el patch y tiene un tope de tiempo (3 s por defecto) seguido de 2 s de enfriamiento. Ninguno daña el hardware.
+
+## Las secciones
+
+Cuatro columnas, una por carril, con los mismos colores que en VIGÍA:
+
+| Control | Qué hace |
+|---|---|
+| **DENS.** | 0 a 64 eventos por segundo. Con MUTACIÓN baja el ritmo es euclidiano; con MUTACIÓN alta, azaroso con la misma densidad. |
+| **INTENS.** | Rango de los voltajes o largo de las compuertas (de disparo a legato). |
+| **VELOC.** | Pulso de la sección, de 15 a 480 ppm; con RELOJ conectado, una división (÷8 … ×8). |
+| **GESTO** | *Abierto*; *sostener* congela la sección; *criba* deja pasar 3 de cada 8 eventos; *fricción* los retrasa con irregularidad. |
+
+**Escenas.** Cuatro botones: un clic recupera la escena y la TRANSICIÓN mueve las perillas de verdad; sostener 0,8 s guarda. La entrada ESCENA avanza a la siguiente. **TOMAR / SOLTAR** pasa el control entre quien toca y el organismo.
+
+**El organismo.** Escucha el retorno (amplitud, brillo y ataques por segundo) y sigue reglas de nicho, como CORO: llenar silencios, responder a los ataques, imitar o contrastar.
+
+**Pantalla.** VISTA alterna entre *orquesta* (las 32 salidas como luces), *organismo* (qué oye y qué regla sigue) y *umbrales* (la CPU frente a las franjas de 60 y 85 %, el lazo, el testigo y el registro de errores).
+
+**MIDI.** En el menú se elige la entrada (MPK Mini o el TMB del ES-9). Clic derecho en cualquier perilla o botón → *Aprender MIDI*. Los pads sirven para las escenas y TOMAR.
+
+## Perfiles
+
+Un perfil dice qué alimenta cada una de las 32 salidas: una altura (cuantizada a la escala del perfil), una compuerta, un timbre o un VCA, y en qué rango. `@voz` une las salidas de un mismo instrumento: con *Acoplar voces*, cada compuerta trae una altura nueva a su voz y dispara la envolvente de su VCA.
+
+```
+DC 1 altura -1 2 @victor Victor V/OCT
+ES5 1 compuerta @victor Victor GATE
+CV 5 timbre 0 5 @rings Rings BRIGHTNESS
+GT 8 reservado Ancla
+```
+
+El perfil Mantis está en `res/perfiles/mantis.txt`. Clic derecho → *Abrir la carpeta de perfiles propios* crea una copia para editar; *Cargar perfil (.txt)…* abre cualquier otro.
+
+## Conexión
+
+1. Cables de lazo en el hardware, como para VIGÍA: salida 8 del ES-9 a la entrada 2 (lazo de audio) y salida 8 del ESX-8CV a la entrada 7 (testigo de expansión).
+2. Por cada carril: lo que iba a un codificador entra por un **Merge** al CARRIL; la salida va por un **Split** al codificador (ES-5, ESX-8GT, ESX-8CV) o a los canales DC del módulo Audio.
+3. RETORNO: un **Merge** de las entradas del ES-9 en orden (el canal *n* es la entrada *n*).
+4. Canales reservados: el 8 del ESX-8GT es el ancla (siempre alto), el 8 del ESX-8CV es el testigo de expansión y la salida 8 del ES-9 lleva el lazo de audio.
+5. Con **VIGÍA pegado a la izquierda**, UMBRALES lee sus fallas sin cables. Si VIGÍA ya lleva el testigo de expansión, UMBRALES no lo duplica.
+
+Buffer de 512 muestras: con él VIGÍA no registró fallas ni con carga extra al 72 % de CPU.
 
 ## ESPECTROS en el Cardputer ADV
 

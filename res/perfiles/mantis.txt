@@ -1,0 +1,48 @@
+# UMBRALES · perfil base
+# Tiptop Mantis, cableado de diciembre de 2026. Buffer 512.
+nombre = Mantis · diciembre 2026
+# Escala de cuantización (semitonos desde la raíz). Pentatónica menor por defecto:
+# cámbiela a gusto; 0 1 2 3 4 5 6 7 8 9 10 11 es cromática.
+escala = 0 3 5 7 10
+raiz = 0
+compuerta = 10
+
+# Salidas del ES-9 (sección DC)
+DC 1 altura -1 2 @victor Victor V/OCT
+DC 2 vca 0 5 @victor Behringer 110 VCA (volumen Victor)
+DC 3 altura -1 2 @rings Rings V/OCT
+DC 4 altura -1 2 @westpest West Pest OSC PITCH
+DC 5 altura -1 2 @brains Brains V/OCT
+DC 6 altura -1 2 @pluck Pluck V/OCT
+DC 7 timbre 0 5 Skies BLEND
+DC 8 reservado Lazo de audio -> entrada 2
+
+# ES-5
+ES5 1 compuerta @victor Victor GATE
+ES5 2 compuerta @rings Rings STRUM
+ES5 3 compuerta @brains Brains TRIG
+ES5 4 compuerta @westpest West Pest DYNAMICS GATE
+ES5 5 libre
+ES5 6 libre
+ES5 7 libre
+ES5 8 libre
+
+# ESX-8GT
+GT 1 libre
+GT 2 libre
+GT 3 compuerta @pluck Pluck TRIG
+GT 4 libre
+GT 5 libre
+GT 6 libre
+GT 7 libre
+GT 8 reservado Ancla
+
+# ESX-8CV
+CV 1 timbre 0 5 @victor Victor X
+CV 2 timbre 0 5 @victor Victor Y
+CV 3 timbre 0 5 @brains Brains TIMBRE
+CV 4 timbre 0 5 @brains Brains MORPH
+CV 5 timbre 0 5 @rings Rings BRIGHTNESS
+CV 6 timbre 0 5 @rings Rings STRUCTURE
+CV 7 timbre 0 5 @pluck Pluck DAMP
+CV 8 reservado Testigo de expansion -> entrada 7

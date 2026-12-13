@@ -10,6 +10,7 @@
 // Adaptador delgado: voltajes → nucleos/vigia/Nucleo.hpp.
 #include "plugin.hpp"
 #include "vigia/Nucleo.hpp"
+#include "Vecindad.hpp"
 #include <osdialog.h>
 #include <atomic>
 #include <fstream>
@@ -146,6 +147,18 @@ struct Vigia : Module {
 		lights[EXPERIMENTO_LIGHT].setBrightness(nucleo.experimento ? 1.f : 0.f);
 		lights[BORRAR_LIGHT].setBrightness(0.f);
 		lights[VISTA_LIGHT].setBrightness(0.f);
+
+		// vecindad: si UMBRALES está pegado a la derecha, le cuenta los testigos y las fallas sin cables
+		if (rightExpander.module && rightExpander.module->model == modelUmbrales) {
+			MensajeVigia* m = (MensajeVigia*)rightExpander.module->leftExpander.producerMessage;
+			if (m) {
+				m->eventos = nucleo.nEventos;
+				m->ultimoTipo = nucleo.nEventos ? nucleo.ev[(nucleo.nEventos - 1) % NEV].tipo : 0;
+				m->audio = nucleo.enganchado; m->amp = nucleo.amp; m->derivaPpm = nucleo.derivaPpm;
+				m->expActivo = nucleo.expActivo; m->expEnganchado = nucleo.expEnganchado; m->expError = nucleo.expError;
+				rightExpander.module->leftExpander.requestMessageFlip();
+			}
+		}
 	}
 
 	// ---------------------------------------------------------------- textos

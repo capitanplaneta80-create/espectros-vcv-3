@@ -1,7 +1,7 @@
 {
   "slug": "Espectros",
   "name": "ESPECTROS",
-  "version": "2.6.1",
+  "version": "2.7.0",
   "license": "GPL-3.0-or-later",
   "brand": "ESPECTROS",
   "author": "Mauricio Vásquez Arias",
@@ -74,6 +74,19 @@
         "Utility",
         "Visual",
         "Polyphonic"
+      ]
+    },
+    {
+      "slug": "Umbrales",
+      "name": "UMBRALES",
+      "description": "El ES-9 y sus expansiones tocados como un instrumento: cuatro secciones (ES-5, ESX-8GT, ESX-8CV y DC) con densidad, intensidad, velocidad y gesto; un organismo que escucha el retorno y propone; y un eje BORDE que toca lejos del límite de CPU, en él o más allá, con el error como material",
+      "tags": [
+        "Utility",
+        "Random",
+        "Sequencer",
+        "Controller",
+        "Polyphonic",
+        "Visual"
       ]
     }
   ]
