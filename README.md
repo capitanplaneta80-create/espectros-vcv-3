@@ -331,34 +331,51 @@ Mientras calibra, el coro calla. Si la voz necesita un VCA, la compuerta del ins
 
 # VIGÍA
 
-Un monitor y diagnóstico para una interfaz DC con expansiones, pensado para la Expert Sleepers ES-9 con ES-5, ESX-8GT y ESX-8CV. Sirve para encontrar qué combinación de carga hace fallar al sistema: clics, caídas de nivel, cortes o silencios que aparecen solo cuando varias expansiones trabajan a la vez.
+Un laboratorio de hipótesis para una interfaz DC con expansiones, pensado para la Expert Sleepers ES-9 con ES-5, ESX-8GT y ESX-8CV. No adivina la causa de los clics, caídas y silencios: pone a prueba seis hipótesis y acumula evidencia a favor o en contra de cada una mientras el patch suena.
 
-## Cómo funciona
+## Las seis hipótesis
 
-- **Testigo.** Un seno de 3001 Hz sale por TESTIGO hacia una salida libre de la interfaz y vuelve por RETORNO con un cable de lazo (por ejemplo, ES-9 salida 8 → entrada 2). VIGÍA lo demodula y vigila cinco cosas: **cortes** (el testigo desaparece), **caídas** de nivel sostenidas, **saltos** de fase (muestras perdidas o repetidas), **clics** (para un seno puro, x[n] − 2·cos ω·x[n−1] + x[n−2] = 0, así que cualquier residuo es una discontinuidad) y **deriva** de reloj en ppm (si el motor y la interfaz no corren a la misma frecuencia).
-- **Carga.** Cuatro carriles polifónicos pasan a través del módulo: ES-5 propio, ESX-8GT, ESX-8CV y salidas DC. VIGÍA cuenta sus flancos por segundo y cuántos canales se mueven. Lee también la carga del motor de audio. Cada falla queda anotada con esa foto del momento.
-- **Prueba combinada.** PRUEBA recorre las 15 combinaciones de carriles (de a uno, de a dos, de a tres, los cuatro) a 4, 16 y 64 Hz, con descansos, y llena una tabla: verde limpio, amarillo clics o caídas, rojo cortes.
-- **Veredicto.** Resume qué explica mejor las fallas: MOTOR (el CPU no alcanza), CARGA (y qué carril domina), RELOJ (deriva) o SISTEMA (fallas sin CPU ni carga: USB, driver o fuente de alimentación).
-- **Informe.** Clic derecho: guardar o copiar un informe de texto con la tabla y los últimos 64 eventos.
+| | Hipótesis | Qué la respalda |
+|---|---|---|
+| H1 | **MOTOR**: el CPU no alcanza y se pierden bloques, con ellos los datos de las expansiones. | Fallas con el CPU del motor por encima de 85 %; la condición LASTRE las aumenta. |
+| H2 | **DATOS DEL ES-5**: ciertos patrones de bits corrompen el flujo numérico del ES-5. | Fallas del testigo de expansión, sobre todo con el byte de GT3 en cero; la condición ANCLA las reduce. |
+| H3 | **DENSIDAD**: demasiadas compuertas por segundo. | Fallas con ráfagas en los carriles de compuertas; la condición LÍMITE las reduce. |
+| H4 | **USB / HOST**: cortes que no explica nada del patch. | Cortes de audio sin CPU alto ni carga en los carriles. |
+| H5 | **FUENTE**: muchas compuertas altas a la vez (más módulos disparando). | Fallas con cuatro o más compuertas altas, que el ANCLA no corrige. |
+| H6 | **RELOJ**: motor e interfaz a frecuencias distintas. | Deriva del testigo de audio mayor de 20 ppm. |
+
+**Por qué H2.** En los foros de VCV hay usuarios con ES-5 y expansiones que describen un ESX-8CV que enloquece cuando un ESX-8GT vecino tiene todas sus compuertas apagadas, y que se arregla con un voltaje constante en otro conector. El codificador del ES-5 arma un número de 24 bits con tres bytes: el ES-5 propio arriba, GT2 en medio y GT3 abajo. Si la conversión de decimal a entero que hace el sistema no coincide exactamente con la del codificador (sus *categorías* A, B y C), el resultado puede quedar corrido en −1. Cuando el byte de GT3 vale cero, ese −1 "toma prestado" del byte de GT2: el ESX-8CV recibe datos rotos y las ocho compuertas del ESX-8GT se encienden un instante. Una simulación de las tres categorías contra cinco conversiones posibles muestra que, cuando no coinciden, hasta el 100 % de los errores del ESX-8CV ocurre con el byte de GT3 en cero.
+
+## Instrumentos
+
+- **Testigo de audio.** Un seno de 3001 Hz sale por TESTIGO hacia una salida libre y vuelve por RETORNO con un cable de lazo. Detecta cortes, caídas de nivel, saltos de muestras, clics y deriva de reloj.
+- **Testigo de expansión.** Una escalera de voltajes conocidos ocupa el canal 8 del carril 8CV. Con un cable de lazo desde la salida 8 del ESX-8CV hasta una entrada libre de la ES-9 (y de ahí a RET. EXP), VIGÍA mide latencia y calibración y comprueba que cada escalón llegue intacto. Es la medición directa de H2.
+- **Contexto.** Cada falla queda anotada con el CPU, los flancos por segundo de cada carril, cuántas compuertas estaban altas, si el byte de GT3 estaba en cero y el estado de la compuerta 8 del ES-5.
+- **Experimento.** Con el patch sonando, alterna en orden aleatorio cuatro condiciones de BLOQUE segundos: BASE, ANCLA (canal 8 del carril 8GT siempre alto), LÍMITE (compuertas a 20 Hz como máximo) y LASTRE (carga extra de CPU). Compara las tasas de falla de cada condición con la de BASE.
+- **Prueba combinada.** Sin el patch: las 15 combinaciones de carriles a 4, 16 y 64 Hz.
+- **Informe.** Clic derecho: guardar o copiar un informe con las hipótesis, el experimento, la prueba y los últimos 96 eventos.
 
 ## Conexión
 
-1. Un cable de lazo en el hardware: una salida libre de la ES-9 a una entrada libre.
-2. En VCV: TESTIGO al canal de esa salida en el módulo Audio, y el canal de esa entrada a RETORNO.
-3. Por cada carril: lo que iba a las entradas de un codificador entra por un **Merge** al carril, y la salida del carril va por un **Split** al codificador (8GT, 8CV, ES-5) o a los canales DC del módulo Audio.
-4. Toca el patch como siempre (vigilancia) o pulsa PRUEBA.
+1. Dos cables de lazo en el hardware: una salida libre de la ES-9 a una entrada libre (testigo de audio), y la salida 8 del ESX-8CV a otra entrada libre (testigo de expansión).
+2. En VCV: TESTIGO al canal de esa salida en el módulo Audio; los canales de esas entradas a RETORNO y RET. EXP.
+3. Por cada carril: lo que iba a las entradas de un codificador entra por un **Merge**; la salida del carril va por un **Split** al codificador (8GT del ES-5, 8GT del ESX-8GT, 8CV) o a los canales DC del módulo Audio.
+4. Toca el patch y pulsa EXPERIM. Deja correr varias rondas (cada ronda son cuatro bloques).
 
 ## El panel (24 HP)
 
 | Control | Qué hace |
 |---|---|
-| **DURACIÓN** | Segundos por prueba (2–20). |
-| **SENSIBILIDAD** | Tamaño mínimo de un clic que se registra. |
-| **NIVEL** | Amplitud del testigo (1–8 V). |
+| **DURACIÓN** | Segundos por prueba en la prueba combinada. |
+| **BLOQUE** | Segundos por condición en el experimento (10–60). |
+| **SENSIBIL.** | Tamaño mínimo de un clic que se registra. |
+| **NIVEL** | Amplitud del testigo de audio (1–8 V). |
 | **PRUEBA** | Inicia o detiene la prueba combinada. |
-| **BORRAR** | Borra el registro y vuelve a enganchar el testigo. |
+| **EXPERIM.** | Inicia o detiene el experimento. |
+| **BORRAR** | Borra el registro y vuelve a enganchar los testigos. |
+| **VISTA** | Hipótesis · experimento · prueba combinada. |
 
-Entradas: cuatro carriles polifónicos y RETORNO. Salidas: cuatro carriles, TESTIGO y FALLA (10 ms a 10 V en cada evento, para grabar o marcar).
+Menú contextual: ancla fija, límite fijo, intensidad del lastre, informe.
 
 ## ESPECTROS en el Cardputer ADV
 
