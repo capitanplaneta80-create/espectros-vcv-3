@@ -9,4 +9,5 @@ void init(Plugin* p) {
 	p->addModel(modelRydberg);
 	p->addModel(modelCoro);
 	p->addModel(modelVigia);
+	p->addModel(modelUmbrales);
 }

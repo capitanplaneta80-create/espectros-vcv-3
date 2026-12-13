@@ -67,3 +67,4 @@ Además, cada núcleo tiene su prueba en `test/`: corre minutos de audio sin el 
 | RYDBERG | 29 KB | 1,1 % de un núcleo | compila |
 | MINKOWSKI | 7 KB | 0,9 % de un núcleo | sin probar aún |
 | CORO | 12 KB (con calibrador y detector YIN) | 0,7 % de un núcleo | sin probar aún |
+| UMBRALES | 6 KB (con organismo, lazo y testigo) | 0,7 % de un núcleo, todo al máximo y sin el lastre | sin probar aún |

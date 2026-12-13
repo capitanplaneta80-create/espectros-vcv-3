@@ -12,3 +12,4 @@ extern Model* modelGanglio;
 extern Model* modelRydberg;
 extern Model* modelCoro;
 extern Model* modelVigia;
+extern Model* modelUmbrales;
