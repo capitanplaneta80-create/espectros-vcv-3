@@ -119,6 +119,7 @@ struct Vigia : Module {
 			const int nin = in.getChannels();
 			int n = prueba ? 8 : nin;
 			if ((c == 1 && ancla) || (c == 2 && hayExp)) n = std::max(n, 8);
+			n = std::min(n, PORT_MAX_CHANNELS);
 			out.setChannels(n);
 			for (int ch = 0; ch < n; ++ch) {
 				float v = prueba ? nucleo.generador(c) * 10.f : (ch < nin ? in.getVoltage(ch) : 0.f);
